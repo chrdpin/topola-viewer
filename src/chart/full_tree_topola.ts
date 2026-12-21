@@ -1,6 +1,7 @@
 import ELK, {ElkExtendedEdge, ElkNode, ElkPort} from 'elkjs/lib/elk.bundled.js';
 import {
   CoreTheme,
+  LayoutLink,
   LayoutNode,
   MeasuredNode,
   NodePlugin,
@@ -44,6 +45,8 @@ export interface CoupleGraph {
   familyNode: Map<string, string>;
   /** A person married again: from the node of their first marriage. */
   additionalMarriages: {fromNodeId: string; toNodeId: string}[];
+  /** Nodes drawn side by side, in order: a person and their marriages. */
+  groups: string[][];
 }
 
 /**
@@ -57,6 +60,14 @@ export function buildCoupleGraph(data: ModelData): CoupleGraph {
   const home = new Map<string, {nodeId: string; slot: Slot}>();
   const familyNode = new Map<string, string>();
   const additionalMarriages: {fromNodeId: string; toNodeId: string}[] = [];
+  const marriageCount = new Map<string, number>();
+  for (const fam of data.fams) {
+    for (const id of [fam.husb, fam.wife]) {
+      if (id) {
+        marriageCount.set(id, (marriageCount.get(id) || 0) + 1);
+      }
+    }
+  }
 
   for (const fam of data.fams) {
     const spouses = [fam.husb, fam.wife].filter(
@@ -64,15 +75,29 @@ export function buildCoupleGraph(data: ModelData): CoupleGraph {
     );
     const placed = spouses.filter((id) => home.has(id));
     const fresh = spouses.filter((id) => !home.has(id));
+    // A person who married again goes on the right, next to the node of
+    // their other marriage.
+    if (
+      fresh.length === 2 &&
+      (marriageCount.get(fresh[0]) || 0) > (marriageCount.get(fresh[1]) || 0)
+    ) {
+      fresh.reverse();
+    }
     const nodeId = `fam:${fam.id}`;
     const node: CoupleNode = {id: nodeId, familyId: fam.id};
-    if (fresh[0]) {
-      node.indiId = fresh[0];
-      home.set(fresh[0], {nodeId, slot: 'indiParents'});
-    }
-    if (fresh[1]) {
-      node.spouseId = fresh[1];
-      home.set(fresh[1], {nodeId, slot: 'spouseParents'});
+    if (fresh.length === 1 && placed.length === 1) {
+      // The new spouse of someone already drawn: alone, on the right.
+      node.spouseId = fresh[0];
+      home.set(fresh[0], {nodeId, slot: 'spouseParents'});
+    } else {
+      if (fresh[0]) {
+        node.indiId = fresh[0];
+        home.set(fresh[0], {nodeId, slot: 'indiParents'});
+      }
+      if (fresh[1]) {
+        node.spouseId = fresh[1];
+        home.set(fresh[1], {nodeId, slot: 'spouseParents'});
+      }
     }
     nodes.push(node);
     familyNode.set(fam.id, nodeId);
@@ -90,7 +115,43 @@ export function buildCoupleGraph(data: ModelData): CoupleGraph {
       home.set(indi.id, {nodeId, slot: 'indiParents'});
     }
   }
-  return {nodes, home, familyNode, additionalMarriages};
+  return {
+    nodes,
+    home,
+    familyNode,
+    additionalMarriages,
+    groups: groupNodes(nodes, additionalMarriages),
+  };
+}
+
+/**
+ * Puts the nodes joined by a remarriage into one group, drawn side by side
+ * in one row, so that the dashed line between them stays short.
+ */
+function groupNodes(
+  nodes: CoupleNode[],
+  additionalMarriages: {fromNodeId: string; toNodeId: string}[],
+): string[][] {
+  const parent = new Map(nodes.map((n) => [n.id, n.id]));
+  const find = (id: string): string => {
+    let root = id;
+    while (parent.get(root) !== root) {
+      root = parent.get(root) || root;
+    }
+    parent.set(id, root);
+    return root;
+  };
+  for (const {fromNodeId, toNodeId} of additionalMarriages) {
+    parent.set(find(toNodeId), find(fromNodeId));
+  }
+  const groups = new Map<string, string[]>();
+  for (const node of nodes) {
+    const root = find(node.id);
+    const group = groups.get(root) || [];
+    group.push(node.id);
+    groups.set(root, group);
+  }
+  return [...groups.values()];
 }
 
 export interface TopolaFullTreeLayout {
@@ -98,6 +159,8 @@ export interface TopolaFullTreeLayout {
   links: {
     id: string;
     kind: 'parentChild' | 'additionalMarriage';
+    /** For a parent-child link, the child. */
+    childIndiId?: string;
     points: Point[];
   }[];
   width: number;
@@ -157,9 +220,13 @@ const LAYOUT_OPTIONS = {
   'elk.spacing.componentComponent': '60',
 };
 
+/** Gap between the nodes of a group, as between spouses' marriages. */
+const GROUP_GAP = 24;
+
 /**
  * Measures every couple with Topola's node plug-in, then lets ELK place
- * them and route the lines from the marriage boxes to the children.
+ * them and route the lines from the marriage boxes to the children. The
+ * nodes of a group (a person and their remarriages) are one ELK node.
  */
 export async function computeTopolaFullTreeLayout(
   data: ModelData,
@@ -168,10 +235,15 @@ export async function computeTopolaFullTreeLayout(
   measurer: TextMeasurer,
 ): Promise<TopolaFullTreeLayout> {
   const graph = buildCoupleGraph(data);
+  const groupOf = new Map<string, string>();
+  graph.groups.forEach((group, i) =>
+    group.forEach((id) => groupOf.set(id, `group:${i}`)),
+  );
   const measured = plugin.sizeNodes(
     graph.nodes.map((n) => ({
       nodeId: n.id,
-      rowId: n.id,
+      // One row per group: Topola gives its person boxes the same height.
+      rowId: groupOf.get(n.id) || n.id,
       generation: 0,
       isRoot: false,
       indiId: n.indiId,
@@ -181,40 +253,60 @@ export async function computeTopolaFullTreeLayout(
     {direction: 'down', theme, measurer, problems: []},
   );
 
+  // Place the nodes of each group side by side, persons on one line.
+  const nodeById = new Map(graph.nodes.map((n) => [n.id, n]));
+  /** Origin of each node inside its group. */
+  const offset = new Map<string, Point>();
   const elkNodes: ElkNode[] = [];
-  const nodeById = new Map<string, CoupleNode>();
-  for (const node of graph.nodes) {
-    nodeById.set(node.id, node);
-    const m = measured.get(node.id);
-    if (!m) {
-      continue;
+  graph.groups.forEach((group, i) => {
+    const members = group.filter((id) => measured.has(id));
+    if (!members.length) {
+      return;
     }
-    const e = m.extents;
-    const port = (slot: Slot, side: string): ElkPort => {
-      const a = toScreen(m.anchors[slot]);
-      return {
-        id: `${node.id}|${slot}`,
-        x: a.x + e.acrossBefore,
-        y: a.y + e.alongBefore,
-        width: 0,
-        height: 0,
-        layoutOptions: {'elk.port.side': side},
+    const sizes = members.map(
+      (id) => (measured.get(id) as MeasuredNode).extents,
+    );
+    const seam = Math.max(...sizes.map((e) => e.alongBefore));
+    const below = Math.max(...sizes.map((e) => e.alongAfter));
+    let x = 0;
+    const ports: ElkPort[] = [];
+    members.forEach((id, j) => {
+      const m = measured.get(id) as MeasuredNode;
+      const origin = {x: x + m.extents.acrossBefore, y: seam};
+      offset.set(id, origin);
+      x += m.extents.acrossBefore + m.extents.acrossAfter + GROUP_GAP;
+      const port = (slot: Slot, side: string): ElkPort => {
+        const a = toScreen(m.anchors[slot]);
+        return {
+          id: `${id}|${slot}`,
+          x: origin.x + a.x,
+          y: origin.y + a.y,
+          width: 0,
+          height: 0,
+          layoutOptions: {'elk.port.side': side},
+        };
       };
-    };
-    elkNodes.push({
-      id: node.id,
-      width: e.acrossBefore + e.acrossAfter,
-      height: e.alongBefore + e.alongAfter,
-      layoutOptions: {'elk.portConstraints': 'FIXED_POS'},
-      ports: [
+      ports.push(
         port('indiParents', 'NORTH'),
         port('spouseParents', 'NORTH'),
         port('children', 'SOUTH'),
-      ],
+      );
+      if (j === members.length - 1) {
+        x -= GROUP_GAP;
+      }
     });
-  }
+    elkNodes.push({
+      id: `group:${i}`,
+      width: x,
+      height: seam + below,
+      layoutOptions: {'elk.portConstraints': 'FIXED_POS'},
+      ports,
+    });
+  });
 
   const edges: ElkExtendedEdge[] = [];
+  /** Child of each parent-child link, for the confidence of the link. */
+  const childOfEdge = new Map<string, string>();
   for (const fam of data.fams) {
     const from = graph.familyNode.get(fam.id);
     if (!from || !measured.has(from)) {
@@ -223,8 +315,10 @@ export async function computeTopolaFullTreeLayout(
     for (const child of fam.children || []) {
       const to = graph.home.get(child);
       if (to && measured.has(to.nodeId)) {
+        const id = `${from}>${child}`;
+        childOfEdge.set(id, child);
         edges.push({
-          id: `${from}>${child}`,
+          id,
           sources: [`${from}|children`],
           targets: [`${to.nodeId}|${to.slot}`],
         });
@@ -241,27 +335,31 @@ export async function computeTopolaFullTreeLayout(
   };
   const result = await elk.layout(input);
 
+  const groupPosition = new Map(
+    (result.children || []).map((g) => [g.id, {x: g.x || 0, y: g.y || 0}]),
+  );
   const nodes: LayoutNode[] = [];
   const byId = new Map<string, LayoutNode>();
-  for (const elkNode of result.children || []) {
-    const node = nodeById.get(elkNode.id);
-    const m = measured.get(elkNode.id);
-    if (!node || !m) {
+  for (const [id, inGroup] of offset) {
+    const node = nodeById.get(id);
+    const m = measured.get(id);
+    const group = groupPosition.get(groupOf.get(id) || '');
+    if (!node || !m || !group) {
       continue;
     }
-    const origin = {
-      x: (elkNode.x || 0) + m.extents.acrossBefore,
-      y: (elkNode.y || 0) + m.extents.alongBefore,
-    };
-    const layoutNode = toScreenNode(node, m, origin);
+    const layoutNode = toScreenNode(node, m, {
+      x: group.x + inGroup.x,
+      y: group.y + inGroup.y,
+    });
     nodes.push(layoutNode);
-    byId.set(layoutNode.id, layoutNode);
+    byId.set(id, layoutNode);
   }
 
   const links: TopolaFullTreeLayout['links'] = (result.edges || []).map(
     (edge) => ({
       id: edge.id,
       kind: 'parentChild' as const,
+      childIndiId: childOfEdge.get(edge.id),
       points: (edge.sections || []).flatMap((s) => [
         s.startPoint,
         ...(s.bendPoints || []),
@@ -269,31 +367,26 @@ export async function computeTopolaFullTreeLayout(
       ]),
     }),
   );
-  for (const {fromNodeId, toNodeId} of graph.additionalMarriages) {
-    const a = byId.get(fromNodeId);
+  // A short dashed line to the node of each other marriage, from its
+  // neighbour on the left: the marriages of a person follow each other.
+  for (const {toNodeId} of graph.additionalMarriages) {
     const b = byId.get(toNodeId);
-    if (!a || !b) {
+    const group = graph.groups.find((g) => g.includes(toNodeId)) || [];
+    const left = group
+      .map((id) => byId.get(id))
+      .filter((n): n is LayoutNode => !!n && !!b && n.x < b.x)
+      .sort((n1, n2) => n2.x - n1.x)[0];
+    if (!b || !left) {
       continue;
     }
-    // From the side of the first couple to the side of the new one.
-    const aMidY = a.y + a.bounds.y + a.bounds.height / 2;
-    const bMidY = b.y + b.bounds.y + b.bounds.height / 2;
-    const aRight = a.x + a.bounds.x + a.bounds.width;
-    const aLeft = a.x + a.bounds.x;
-    const bRight = b.x + b.bounds.x + b.bounds.width;
-    const bLeft = b.x + b.bounds.x;
-    const leftToRight = bLeft >= aRight;
-    const startX = leftToRight ? aRight : aLeft;
-    const endX = leftToRight ? bLeft : bRight;
-    const midX = (startX + endX) / 2;
+    const y =
+      left.y - Math.min(left.extents.alongBefore, b.extents.alongBefore) / 2;
     links.push({
-      id: `${fromNodeId}~${toNodeId}`,
+      id: `${left.id}~${toNodeId}`,
       kind: 'additionalMarriage',
       points: [
-        {x: startX, y: aMidY},
-        {x: midX, y: aMidY},
-        {x: midX, y: bMidY},
-        {x: endX, y: bMidY},
+        {x: left.x + left.bounds.x + left.bounds.width, y},
+        {x: b.x + b.bounds.x, y},
       ],
     });
   }
@@ -386,6 +479,27 @@ export function schemeClasses(
             generation,
             viewState,
           });
+    const clean = raw && toClassToken(raw);
+    if (clean) {
+      tokens.push(clean);
+    }
+  }
+  return tokens;
+}
+
+/** Classes that the style schemes give to the line from parents to a child. */
+export function linkClasses(
+  schemes: readonly StyleScheme[],
+  childIndiId: string | undefined,
+  viewState: ViewState,
+): string[] {
+  if (!childIndiId) {
+    return [];
+  }
+  const link = {kind: 'parentChild', childIndiId} as LayoutLink;
+  const tokens: string[] = [];
+  for (const scheme of schemes) {
+    const raw = scheme.classifyLink?.({link, viewState});
     const clean = raw && toClassToken(raw);
     if (clean) {
       tokens.push(clean);
