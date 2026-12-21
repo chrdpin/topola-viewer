@@ -8,6 +8,7 @@ import {
   IconLogout,
   IconMenu2,
   IconPrinter,
+  IconSitemap,
   IconTrain,
   IconUsers,
 } from '@tabler/icons-react';
@@ -115,6 +116,12 @@ export function TopBar(props: Props) {
             />
           </Menu.Item>
         ) : null}
+        <Menu.Item
+          leftSection={<IconSitemap size={18} />}
+          onClick={() => changeView('full')}
+        >
+          <FormattedMessage id="menu.full" defaultMessage="Whole tree" />
+        </Menu.Item>
         <Menu.Item
           leftSection={<IconUsers size={18} />}
           onClick={() => changeView('donatso')}
