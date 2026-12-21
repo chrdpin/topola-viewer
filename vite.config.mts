@@ -1,6 +1,7 @@
 import {defineConfig} from 'vite';
 import {resolve} from 'path';
 import react from '@vitejs/plugin-react';
+import {VitePWA} from 'vite-plugin-pwa';
 import {execSync} from 'child_process';
 
 let gitSha = '';
@@ -21,6 +22,38 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      injectRegister: 'auto',
+      includeAssets: ['favicon.png', 'apple-touch-icon.png'],
+      manifest: {
+        name: 'Arbre familial',
+        short_name: 'Arbre',
+        description: 'Visualiser ses arbres généalogiques, même hors ligne.',
+        lang: 'fr',
+        start_url: './',
+        scope: './',
+        display: 'standalone',
+        background_color: '#ffffff',
+        theme_color: '#ffffff',
+        icons: [
+          {src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png'},
+          {src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png'},
+          {
+            src: 'maskable-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,png,jpg,svg,woff2,json}'],
+        // The app bundle is large (charts, PDF export); cache it whole.
+        maximumFileSizeToCacheInBytes: 15 * 1024 * 1024,
+        navigateFallback: 'index.html',
+      },
+    }),
     {
       name: 'strip-fontsource-woff',
       enforce: 'pre' as const,
