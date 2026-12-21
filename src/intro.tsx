@@ -3,6 +3,7 @@ import {useEffect, useState} from 'react';
 import {FormattedMessage} from 'react-intl';
 import {Link, useLocation} from 'react-router';
 import {getChangelog, updateSeenVersion} from './changelog';
+import {TreeLibrary} from './components/tree_library';
 import logo from './topola.jpg';
 import {buildSearchWithPreservedLang} from './util/locale';
 import {Media} from './util/media';
@@ -38,6 +39,7 @@ function Contents() {
 
   return (
     <>
+      <TreeLibrary />
       <p>
         <FormattedMessage
           id="intro.description"

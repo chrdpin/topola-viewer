@@ -6,6 +6,7 @@ import {FormattedMessage} from 'react-intl';
 import {useLocation, useNavigate} from 'react-router';
 import {storeGedcom} from '../datasource/gedcom_store';
 import {loadFile} from '../datasource/load_data';
+import {addTree, libraryHash} from '../datasource/tree_library';
 import {analyticsEvent} from '../util/analytics';
 import {fileFingerprint} from '../util/file_fingerprint';
 import {isImageFile} from '../util/gedcom_util';
@@ -24,12 +25,20 @@ interface Props {
  */
 const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
-/** Displays and handles the "Open file" menu. */
-export function UploadMenu(props: Props) {
+/** File types offered by the file picker (none on phones, see above). */
+export const UPLOAD_ACCEPT = isMobileDevice
+  ? undefined
+  : '.ged,.gdz,.gedzip,.zip,.jpg,.jpeg,.png,.gif,.webp';
+
+/**
+ * Returns the handler of a file input that opens the chosen files, saves the
+ * tree in the library of the device and shows it.
+ */
+export function useUploadHandler() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  async function handleUpload(event: SyntheticEvent<HTMLInputElement>) {
+  return async function handleUpload(event: SyntheticEvent<HTMLInputElement>) {
     const files = (event.target as HTMLInputElement).files;
     if (!files || !files.length) {
       return;
@@ -60,24 +69,41 @@ export function UploadMenu(props: Props) {
     const imageFileNames = Array.from(images.keys()).sort().join('|');
     const hash = fileFingerprint(gedcomFile, gedcom, imageFileNames);
 
+    // Save the tree in the library of the device, unless it comes with
+    // separate image files, which the library does not keep.
+    let key = hash;
+    if (!images.size) {
+      try {
+        const tree = await addTree(gedcomFile, gedcomFile.name, hash);
+        key = libraryHash(tree);
+      } catch (e) {
+        console.warn('Could not save the tree in the library', e);
+      }
+    }
+
     // Keep GEDCOM in memory instead of history.pushState — browsers cap
     // history state at 640KB (Firefox) or 512KB (Safari), well under the
     // typical 10MB+ GEDCOM file size.
-    storeGedcom(hash, gedcom, images);
+    storeGedcom(key, gedcom, images);
 
     // Use history.replace() when reuploading the same file and history.push() when loading
     // a new file.
     const search = queryString.parse(location.search);
-    const replace = search.file === hash;
+    const replace = search.file === key;
 
     navigate(
       {
         pathname: '/view',
-        search: buildSearchWithPreservedLang(location.search, {file: hash}),
+        search: buildSearchWithPreservedLang(location.search, {file: key}),
       },
       {replace},
     );
-  }
+  };
+}
+
+/** Displays and handles the "Open file" menu. */
+export function UploadMenu(props: Props) {
+  const handleUpload = useUploadHandler();
 
   const content = (
     <>
@@ -109,11 +135,7 @@ export function UploadMenu(props: Props) {
       <input
         className="hidden"
         type="file"
-        accept={
-          isMobileDevice
-            ? undefined
-            : '.ged,.gdz,.gedzip,.zip,.jpg,.jpeg,.png,.gif,.webp'
-        }
+        accept={UPLOAD_ACCEPT}
         id="fileInput"
         multiple
         onChange={handleUpload}
