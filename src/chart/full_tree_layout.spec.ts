@@ -1,5 +1,7 @@
 import {readFileSync} from 'fs';
 import {join} from 'path';
+import {CoreTheme, NodePlugin, createFixedTextMeasurer} from 'topola/core';
+import {createDetailedNodePlugin} from 'topola/presets';
 import {describe, expect, it} from 'vitest';
 import {convertGedcom} from '../util/gedcom_util';
 import {
@@ -7,6 +9,11 @@ import {
   buildElkGraph,
   computeFullTreeLayout,
 } from './full_tree_layout';
+import {
+  TOPOLA_CORE_THEME,
+  buildCoupleGraph,
+  computeTopolaFullTreeLayout,
+} from './full_tree_topola';
 
 async function loadTestData() {
   const gedcom = readFileSync(
@@ -41,5 +48,29 @@ describe('full tree layout', () => {
       }
     }
     expect(layout.edges.every((e) => e.points.length >= 2)).toBe(true);
+  });
+});
+
+describe('full tree with Topola boxes', () => {
+  it('draws each person once and places every couple', async () => {
+    const data = await loadTestData();
+    const graph = buildCoupleGraph(data);
+    const drawn = graph.nodes.flatMap((n) =>
+      [n.indiId, n.spouseId].filter(Boolean),
+    );
+    expect(new Set(drawn).size).toBe(data.indis.length);
+    expect(drawn).toHaveLength(data.indis.length);
+
+    const plugin = createDetailedNodePlugin({
+      model: data,
+    }) as unknown as NodePlugin<CoreTheme>;
+    const layout = await computeTopolaFullTreeLayout(
+      data,
+      plugin,
+      {...TOPOLA_CORE_THEME, ...plugin.defaultTheme} as CoreTheme,
+      createFixedTextMeasurer(),
+    );
+    expect(layout.nodes).toHaveLength(graph.nodes.length);
+    expect(layout.links.every((l) => l.points.length >= 2)).toBe(true);
   });
 });

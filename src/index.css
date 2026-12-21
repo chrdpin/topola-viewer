@@ -616,28 +616,28 @@ div.zoom {
   font-size: 11px;
 }
 
-/* Hourglass look: white box, colored border like Topola's own charts. */
-.full-tree-person.hourglass rect {
+/* Compact look: small boxes with name and years. */
+.full-tree-person.compact rect {
   fill: #fff;
   stroke: #999;
   stroke-width: 1px;
 }
 
-.full-tree-person.hourglass.male rect {
+.full-tree-person.compact.male rect {
   fill: #e6f0f8;
   stroke: #6b9bc3;
 }
 
-.full-tree-person.hourglass.female rect {
+.full-tree-person.compact.female rect {
   fill: #fbe9ef;
   stroke: #c98aa0;
 }
 
-.full-tree-person.hourglass text {
+.full-tree-person.compact text {
   fill: #222;
 }
 
-.full-tree-person.hourglass .dates {
+.full-tree-person.compact .dates {
   fill: #666;
 }
 
@@ -665,4 +665,9 @@ div.zoom {
 
 .full-tree-message {
   padding: 20px;
+}
+
+.full-tree-topola .full-tree-selected rect {
+  stroke: #000;
+  stroke-width: 3px;
 }
