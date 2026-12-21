@@ -221,7 +221,7 @@ function calculateScaleExtent(
   return [max([0.1, zoomOutFactor])!, 2];
 }
 
-function buildSchemes(
+export function buildSchemes(
   colors: ChartColors | undefined,
   graph: ModelGraph,
 ): StyleScheme[] {

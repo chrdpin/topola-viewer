@@ -150,6 +150,13 @@ export function ViewPage() {
           data={data.chartData}
           selection={selection}
           onSelection={onSelection}
+          colors={config.color}
+          colorTarget={config.colorTarget}
+          fontFamily={config.fontFamily}
+          hideIds={config.id}
+          hideSex={config.sex}
+          occupations={config.occupations}
+          titles={config.titles}
           onFirstRender={() => setLoadingStatus('')}
         />
       );

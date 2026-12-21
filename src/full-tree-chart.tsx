@@ -1,9 +1,25 @@
 import {SegmentedControl} from '@mantine/core';
 import {select} from 'd3-selection';
+import 'd3-transition';
 import {ZoomBehavior, zoom, zoomIdentity} from 'd3-zoom';
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
-import {DateOrRange, ModelData, PersonRecord} from 'topola/model';
+import {
+  CoreTheme,
+  NodePlugin,
+  StyleScheme,
+  ViewState,
+  createCanvasTextMeasurer,
+} from 'topola/core';
+import {
+  DateOrRange,
+  ModelData,
+  PersonRecord,
+  createModelGraph,
+} from 'topola/model';
+import {createDetailedNodePlugin} from 'topola/presets';
+import {ColorTarget} from 'topola/toolkit';
+import {buildSchemes} from './chart/chart_wrapper';
 import {
   FAMILY_SIZE,
   FullTreeLayout,
@@ -11,12 +27,38 @@ import {
   PERSON_WIDTH,
   computeFullTreeLayout,
 } from './chart/full_tree_layout';
+import {
+  TOPOLA_CORE_THEME,
+  TopolaFullTreeLayout,
+  buildCoupleGraph,
+  computeTopolaFullTreeLayout,
+  nodeGenerations,
+  schemeClasses,
+} from './chart/full_tree_topola';
+import {PRIVATE_ID_PREFIX} from './datasource/wikitree_api';
+import {
+  AllowedFont,
+  ChartColors,
+  DEFAULT_FONT_FAMILY,
+  Ids,
+  Occupations,
+  Sex,
+  Titles,
+  ensureChartFontLoaded,
+  getFontFamilyStack,
+} from './sidepanel/config/config';
 import {IndiInfo} from './util/gedcom_util';
 
-/** Look of the person boxes. */
-export type FullTreeStyle = 'hourglass' | 'donatso';
+/**
+ * Look of the person boxes: `hourglass` uses Topola's own boxes like the
+ * hourglass chart, `compact` small boxes with name and years, `donatso`
+ * colored cards like the Donatso chart.
+ */
+export type FullTreeStyle = 'hourglass' | 'compact' | 'donatso';
 
 const STYLE_STORAGE_KEY = 'fullTreeStyle';
+const SCOPE_CLASS = 'full-tree-topola';
+const SVG_NS = 'http://www.w3.org/2000/svg';
 
 export interface FullTreeChartProps {
   data: ModelData;
@@ -24,6 +66,22 @@ export interface FullTreeChartProps {
   onSelection: (indiInfo: IndiInfo) => void;
   /** Called once after the initial chart render completes. */
   onFirstRender?: () => void;
+  // Settings of the side panel, used by the hourglass look.
+  colors?: ChartColors;
+  colorTarget?: ColorTarget;
+  fontFamily?: AllowedFont;
+  hideIds?: Ids;
+  hideSex?: Sex;
+  occupations?: Occupations;
+  titles?: Titles;
+}
+
+/** A box on screen, to zoom to a person. */
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 function year(event?: DateOrRange): string {
@@ -56,12 +114,28 @@ function personClass(person: PersonRecord, style: FullTreeStyle) {
 
 function readStoredStyle(): FullTreeStyle {
   try {
-    return localStorage.getItem(STYLE_STORAGE_KEY) === 'donatso'
-      ? 'donatso'
-      : 'hourglass';
+    const stored = localStorage.getItem(STYLE_STORAGE_KEY);
+    return stored === 'donatso' || stored === 'compact' ? stored : 'hourglass';
   } catch {
     return 'hourglass';
   }
+}
+
+/** Builds the stylesheet Topola would add to an hourglass chart. */
+function topolaCss(
+  plugin: NodePlugin<CoreTheme>,
+  theme: CoreTheme,
+  schemes: readonly StyleScheme[],
+): string {
+  const scope = `.${SCOPE_CLASS}`;
+  return [
+    `${scope} text { font-family: ${theme.fontFamily}; }`,
+    `${scope} .link { fill: none; stroke: ${theme.linkColor}; stroke-width: ${theme.linkStrokeWidth}px; }`,
+    `${scope} .additional-marriage { stroke-dasharray: ${theme.additionalMarriageDash}; }`,
+    `${scope} .person-region { cursor: pointer; }`,
+    plugin.getCss?.(scope, theme, schemes) || '',
+    ...schemes.map((s) => s.getCss?.(scope) || ''),
+  ].join('\n');
 }
 
 /**
@@ -71,10 +145,12 @@ function readStoredStyle(): FullTreeStyle {
  */
 export function FullTreeChart(props: FullTreeChartProps) {
   const intl = useIntl();
-  const [layout, setLayout] = useState<FullTreeLayout>();
-  const [error, setError] = useState<string>();
   const [style, setStyle] = useState<FullTreeStyle>(readStoredStyle);
+  const [simpleLayout, setSimpleLayout] = useState<FullTreeLayout>();
+  const [topolaLayout, setTopolaLayout] = useState<TopolaFullTreeLayout>();
+  const [error, setError] = useState<string>();
   const svgRef = useRef<SVGSVGElement>(null);
+  const topolaRef = useRef<SVGGElement>(null);
   const zoomRef = useRef<ZoomBehavior<SVGSVGElement, unknown>>(undefined);
   const firstRenderDone = useRef(false);
   /** Selection made by clicking in this chart: no need to zoom to it. */
@@ -82,22 +158,103 @@ export function FullTreeChart(props: FullTreeChartProps) {
   /** Selection already handled by the zoom effect. */
   const shownSelectionId = useRef<string>(undefined);
 
-  // Compute the layout whenever the data changes.
+  const useTopola = style === 'hourglass';
+  const font = props.fontFamily ?? DEFAULT_FONT_FAMILY;
+
+  // Topola's node plug-in and theme, as in the hourglass chart.
+  const topola = useMemo(() => {
+    const plugin = createDetailedNodePlugin({
+      model: props.data,
+      locale: intl.locale,
+      hideId: (person: PersonRecord) =>
+        props.hideIds === Ids.HIDE ||
+        Boolean(person.hideId) ||
+        person.id.startsWith(PRIVATE_ID_PREFIX),
+      hideSex: props.hideSex === Sex.HIDE,
+      showOccupations: props.occupations === Occupations.SHOW,
+      showTitles: props.titles === Titles.SHOW,
+    }) as unknown as NodePlugin<CoreTheme>;
+    const theme = {
+      ...TOPOLA_CORE_THEME,
+      ...plugin.defaultTheme,
+      fontFamily: getFontFamilyStack(font),
+      colorTarget: props.colorTarget ?? 'background',
+      generationSpacing: 34,
+    } as CoreTheme;
+    return {plugin, theme};
+  }, [
+    props.data,
+    intl.locale,
+    props.hideIds,
+    props.hideSex,
+    props.occupations,
+    props.titles,
+    props.colorTarget,
+    font,
+  ]);
+  const schemes = useMemo(
+    () => buildSchemes(props.colors, createModelGraph(props.data)),
+    [props.colors, props.data],
+  );
+
+  // Compute the layout of the chosen look.
   useEffect(() => {
     let cancelled = false;
-    computeFullTreeLayout(props.data).then(
-      (result) => !cancelled && setLayout(result),
-      (e: unknown) => !cancelled && setError(String(e)),
-    );
+    const fail = (e: unknown) => !cancelled && setError(String(e));
+    if (useTopola) {
+      ensureChartFontLoaded(font)
+        .catch(() => undefined)
+        .then(() =>
+          computeTopolaFullTreeLayout(
+            props.data,
+            topola.plugin,
+            topola.theme,
+            createCanvasTextMeasurer(document),
+          ),
+        )
+        .then((result) => !cancelled && setTopolaLayout(result), fail);
+    } else {
+      computeFullTreeLayout(props.data).then(
+        (result) => !cancelled && setSimpleLayout(result),
+        fail,
+      );
+    }
     return () => {
       cancelled = true;
     };
-  }, [props.data]);
+  }, [props.data, useTopola, topola, font]);
+
+  const layoutSize = useTopola
+    ? topolaLayout && {width: topolaLayout.width, height: topolaLayout.height}
+    : simpleLayout && {width: simpleLayout.width, height: simpleLayout.height};
+
+  function personBox(id: string): Box | undefined {
+    if (useTopola) {
+      const node = topolaLayout?.nodes.find(
+        (n) => n.indiId === id || n.spouseId === id,
+      );
+      if (!node) {
+        return undefined;
+      }
+      const region = node.regions.find(
+        (r) => r.kind === 'person' && r.id === id,
+      );
+      const box = region || node.bounds;
+      return {
+        x: node.x + box.x,
+        y: node.y + box.y,
+        width: box.width,
+        height: box.height,
+      };
+    }
+    const p = simpleLayout?.persons.find((p) => p.id === id);
+    return p && {x: p.x, y: p.y, width: PERSON_WIDTH, height: PERSON_HEIGHT};
+  }
 
   // Set up zoom and pan, and fit the whole tree on screen.
   useEffect(() => {
     const svg = svgRef.current;
-    if (!layout || !svg) {
+    if (!layoutSize || !svg) {
       return;
     }
     const zoomBehavior = zoom<SVGSVGElement, unknown>()
@@ -113,14 +270,14 @@ export function FullTreeChart(props: FullTreeChartProps) {
     const {width, height} = svg.getBoundingClientRect();
     const margin = 20;
     const scale = Math.min(
-      (width - 2 * margin) / Math.max(layout.width, 1),
-      (height - 2 * margin) / Math.max(layout.height, 1),
+      (width - 2 * margin) / Math.max(layoutSize.width, 1),
+      (height - 2 * margin) / Math.max(layoutSize.height, 1),
       1,
     );
     const transform = zoomIdentity
       .translate(
-        (width - layout.width * scale) / 2,
-        (height - layout.height * scale) / 2,
+        (width - layoutSize.width * scale) / 2,
+        (height - layoutSize.height * scale) / 2,
       )
       .scale(scale);
     select(svg).call(zoomBehavior.transform, transform);
@@ -132,13 +289,13 @@ export function FullTreeChart(props: FullTreeChartProps) {
     return () => {
       select(svg).on('.zoom', null);
     };
-  }, [layout]);
+  }, [layoutSize?.width, layoutSize?.height]);
 
   // Zoom to the person chosen in the search box.
   useEffect(() => {
     const svg = svgRef.current;
     const zoomBehavior = zoomRef.current;
-    if (!layout || !svg || !zoomBehavior) {
+    if (!layoutSize || !svg || !zoomBehavior) {
       return;
     }
     // The whole tree stays on screen at first, and a person clicked here is
@@ -152,26 +309,111 @@ export function FullTreeChart(props: FullTreeChartProps) {
     ) {
       return;
     }
-    const target = layout.persons.find((p) => p.id === props.selection.id);
+    const target = personBox(props.selection.id);
     if (!target) {
       return;
     }
     const {width, height} = svg.getBoundingClientRect();
-    const scale = 1;
-    const transform = zoomIdentity
-      .translate(
-        width / 2 - (target.x + PERSON_WIDTH / 2) * scale,
-        height / 2 - (target.y + PERSON_HEIGHT / 2) * scale,
-      )
-      .scale(scale);
+    const transform = zoomIdentity.translate(
+      width / 2 - (target.x + target.width / 2),
+      height / 2 - (target.y + target.height / 2),
+    );
     select(svg)
       .transition()
       .duration(600)
       .call(zoomBehavior.transform, transform);
-  }, [layout, props.selection.id]);
+  }, [layoutSize?.width, layoutSize?.height, props.selection.id]);
+
+  // Draw Topola's boxes. They are drawn by Topola's own plug-in, so they look
+  // exactly like the ones of the hourglass chart.
+  useEffect(() => {
+    const root = topolaRef.current;
+    if (!root || !useTopola || !topolaLayout) {
+      return;
+    }
+    while (root.firstChild) {
+      root.removeChild(root.firstChild);
+    }
+    const doc = root.ownerDocument;
+    const styleEl = doc.createElementNS(SVG_NS, 'style');
+    styleEl.textContent = topolaCss(topola.plugin, topola.theme, schemes);
+    root.appendChild(styleEl);
+
+    for (const link of topolaLayout.links) {
+      const line = doc.createElementNS(SVG_NS, 'polyline');
+      line.setAttribute(
+        'class',
+        link.kind === 'additionalMarriage'
+          ? 'link additional-marriage'
+          : 'link',
+      );
+      line.setAttribute(
+        'points',
+        link.points.map((p) => `${p.x},${p.y}`).join(' '),
+      );
+      root.appendChild(line);
+    }
+
+    const generations = nodeGenerations(
+      props.data,
+      buildCoupleGraph(props.data),
+      props.selection.id,
+    );
+    const viewState: ViewState = {startIndi: props.selection.id};
+    for (const node of topolaLayout.nodes) {
+      const group = doc.createElementNS(SVG_NS, 'g');
+      group.setAttribute('transform', `translate(${node.x}, ${node.y})`);
+      root.appendChild(group);
+      const generation = generations.get(node.id) ?? 0;
+      const mark = (
+        kind: 'person' | 'family',
+        element: SVGElement,
+        id: string,
+      ) => {
+        element.classList.add(`${kind}-region`);
+        for (const token of schemeClasses(
+          schemes,
+          kind,
+          id,
+          node.id,
+          generation,
+          viewState,
+        )) {
+          element.classList.add(token);
+        }
+        if (kind === 'person') {
+          if (id === props.selection.id) {
+            element.classList.add('full-tree-selected');
+          }
+          element.addEventListener('click', () => onPersonClick(id));
+        }
+      };
+      topola.plugin.drawNode(
+        group,
+        {...node, generation},
+        {
+          direction: 'down',
+          theme: topola.theme,
+          instanceId: 'fulltree',
+          helpers: {
+            move: (element, attributes) => {
+              for (const [key, value] of Object.entries(attributes)) {
+                element.setAttribute(key, String(value));
+              }
+            },
+            appear: () => undefined,
+            disappear: (element) => element.remove(),
+            markPerson: (element, id) => mark('person', element, id),
+            markFamily: (element, id) => mark('family', element, id),
+          },
+        },
+      );
+    }
+  }, [topolaLayout, useTopola, topola, schemes, props.selection.id]);
 
   function onStyleChange(value: string) {
-    const newStyle = value === 'donatso' ? 'donatso' : 'hourglass';
+    const newStyle: FullTreeStyle =
+      value === 'donatso' || value === 'compact' ? value : 'hourglass';
     setStyle(newStyle);
     try {
       localStorage.setItem(STYLE_STORAGE_KEY, newStyle);
@@ -201,60 +443,75 @@ export function FullTreeChart(props: FullTreeChartProps) {
             value: 'hourglass',
             label: intl.formatMessage({
               id: 'full_tree.style.hourglass',
-              defaultMessage: 'Hourglass style',
+              defaultMessage: 'Hourglass',
+            }),
+          },
+          {
+            value: 'compact',
+            label: intl.formatMessage({
+              id: 'full_tree.style.compact',
+              defaultMessage: 'Compact',
             }),
           },
           {
             value: 'donatso',
             label: intl.formatMessage({
               id: 'full_tree.style.donatso',
-              defaultMessage: 'Donatso style',
+              defaultMessage: 'Donatso',
             }),
           },
         ]}
       />
       <svg ref={svgRef} className="full-tree-svg">
         <g className="full-tree-root">
-          {layout?.edges.map((edge) => (
-            <polyline
-              key={edge.id}
-              className="full-tree-link"
-              points={edge.points.map((p) => `${p.x},${p.y}`).join(' ')}
-            />
-          ))}
-          {layout?.families.map((fam) => (
-            <circle
-              key={fam.id}
-              className="full-tree-family"
-              cx={fam.x + FAMILY_SIZE / 2}
-              cy={fam.y + FAMILY_SIZE / 2}
-              r={FAMILY_SIZE / 2}
-            />
-          ))}
-          {layout?.persons.map(({id, x, y, person}) => (
-            <g
-              key={id}
-              className={`${personClass(person, style)}${
-                id === props.selection.id ? ' selected' : ''
-              }`}
-              transform={`translate(${x},${y})`}
-              onClick={() => onPersonClick(id)}
-            >
-              <title>
-                {[person.firstName, person.lastName].filter(Boolean).join(' ')}
-              </title>
-              <rect width={PERSON_WIDTH} height={PERSON_HEIGHT} rx={6} />
-              <text className="first-name" x={10} y={18}>
-                {fit(person.firstName || '', 24)}
-              </text>
-              <text className="last-name" x={10} y={34}>
-                {fit(person.lastName || '', 20)}
-              </text>
-              <text className="dates" x={10} y={48}>
-                {lifeSpan(person)}
-              </text>
-            </g>
-          ))}
+          {useTopola ? (
+            <g ref={topolaRef} className={SCOPE_CLASS} />
+          ) : (
+            <>
+              {simpleLayout?.edges.map((edge) => (
+                <polyline
+                  key={edge.id}
+                  className="full-tree-link"
+                  points={edge.points.map((p) => `${p.x},${p.y}`).join(' ')}
+                />
+              ))}
+              {simpleLayout?.families.map((fam) => (
+                <circle
+                  key={fam.id}
+                  className="full-tree-family"
+                  cx={fam.x + FAMILY_SIZE / 2}
+                  cy={fam.y + FAMILY_SIZE / 2}
+                  r={FAMILY_SIZE / 2}
+                />
+              ))}
+              {simpleLayout?.persons.map(({id, x, y, person}) => (
+                <g
+                  key={id}
+                  className={`${personClass(person, style)}${
+                    id === props.selection.id ? ' selected' : ''
+                  }`}
+                  transform={`translate(${x},${y})`}
+                  onClick={() => onPersonClick(id)}
+                >
+                  <title>
+                    {[person.firstName, person.lastName]
+                      .filter(Boolean)
+                      .join(' ')}
+                  </title>
+                  <rect width={PERSON_WIDTH} height={PERSON_HEIGHT} rx={6} />
+                  <text className="first-name" x={10} y={18}>
+                    {fit(person.firstName || '', 24)}
+                  </text>
+                  <text className="last-name" x={10} y={34}>
+                    {fit(person.lastName || '', 20)}
+                  </text>
+                  <text className="dates" x={10} y={48}>
+                    {lifeSpan(person)}
+                  </text>
+                </g>
+              ))}
+            </>
+          )}
         </g>
       </svg>
     </div>
