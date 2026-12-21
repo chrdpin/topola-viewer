@@ -32,6 +32,7 @@ import {
   TopolaFullTreeLayout,
   buildCoupleGraph,
   computeTopolaFullTreeLayout,
+  linkClasses,
   nodeGenerations,
   schemeClasses,
 } from './chart/full_tree_topola';
@@ -339,14 +340,18 @@ export function FullTreeChart(props: FullTreeChartProps) {
     styleEl.textContent = topolaCss(topola.plugin, topola.theme, schemes);
     root.appendChild(styleEl);
 
+    const viewState: ViewState = {startIndi: props.selection.id};
     for (const link of topolaLayout.links) {
       const line = doc.createElementNS(SVG_NS, 'polyline');
-      line.setAttribute(
-        'class',
-        link.kind === 'additionalMarriage'
-          ? 'link additional-marriage'
-          : 'link',
-      );
+      // Like the hourglass chart: a dashed line for an uncertain filiation
+      // (QUAY of the sources) or for a second marriage.
+      const classes = ['link'];
+      if (link.kind === 'additionalMarriage') {
+        classes.push('additional-marriage');
+      } else {
+        classes.push(...linkClasses(schemes, link.childIndiId, viewState));
+      }
+      line.setAttribute('class', classes.join(' '));
       line.setAttribute(
         'points',
         link.points.map((p) => `${p.x},${p.y}`).join(' '),
@@ -359,7 +364,6 @@ export function FullTreeChart(props: FullTreeChartProps) {
       buildCoupleGraph(props.data),
       props.selection.id,
     );
-    const viewState: ViewState = {startIndi: props.selection.id};
     for (const node of topolaLayout.nodes) {
       const group = doc.createElementNS(SVG_NS, 'g');
       group.setAttribute('transform', `translate(${node.x}, ${node.y})`);

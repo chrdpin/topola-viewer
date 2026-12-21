@@ -74,3 +74,51 @@ describe('full tree with Topola boxes', () => {
     expect(layout.links.every((l) => l.points.length >= 2)).toBe(true);
   });
 });
+
+describe('remarriages in the full tree', () => {
+  it('draws the marriages of one person side by side', async () => {
+    const data = {
+      indis: [
+        {id: 'P', firstName: 'Pierre', sex: 'M', fams: ['F1', 'F2', 'F3']},
+        {id: 'A', firstName: 'Anne', sex: 'F', fams: ['F1']},
+        {id: 'B', firstName: 'Berthe', sex: 'F', fams: ['F2']},
+        {id: 'C', firstName: 'Claire', sex: 'F', fams: ['F3']},
+        {id: 'K1', firstName: 'Kid1', famc: 'F1'},
+        {id: 'K2', firstName: 'Kid2', famc: 'F2'},
+        {id: 'K3', firstName: 'Kid3', famc: 'F3'},
+      ],
+      fams: [
+        {id: 'F1', husb: 'P', wife: 'A', children: ['K1']},
+        {id: 'F2', husb: 'P', wife: 'B', children: ['K2']},
+        {id: 'F3', husb: 'P', wife: 'C', children: ['K3']},
+      ],
+    };
+    const graph = buildCoupleGraph(data);
+    expect(graph.groups.filter((g) => g.length > 1)).toEqual([
+      ['fam:F1', 'fam:F2', 'fam:F3'],
+    ]);
+    // Pierre is on the right of his first couple, next to his other wives.
+    expect(graph.home.get('P')).toEqual({
+      nodeId: 'fam:F1',
+      slot: 'spouseParents',
+    });
+
+    const plugin = createDetailedNodePlugin({
+      model: data,
+    }) as unknown as NodePlugin<CoreTheme>;
+    const layout = await computeTopolaFullTreeLayout(
+      data,
+      plugin,
+      {...TOPOLA_CORE_THEME, ...plugin.defaultTheme} as CoreTheme,
+      createFixedTextMeasurer(),
+    );
+    const dashed = layout.links.filter((l) => l.kind === 'additionalMarriage');
+    expect(dashed).toHaveLength(2);
+    for (const link of dashed) {
+      // Short horizontal lines between neighbouring couples.
+      expect(link.points).toHaveLength(2);
+      expect(link.points[0].y).toBe(link.points[1].y);
+      expect(link.points[1].x - link.points[0].x).toBeLessThan(100);
+    }
+  });
+});
