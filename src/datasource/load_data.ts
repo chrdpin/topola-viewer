@@ -10,7 +10,8 @@ import {
   TopolaData,
 } from '../util/gedcom_util';
 import {DataSource, DataSourceEnum, SourceSelection} from './data_source';
-import {getStoredGedcom} from './gedcom_store';
+import {getStoredGedcom, storeGedcom} from './gedcom_store';
+import {getTree, treeIdFromHash} from './tree_library';
 
 /**
  * Returns a valid IndiInfo object, either with the given indi and generation
@@ -222,7 +223,18 @@ export async function loadGedcom(
   }
   // Retrieve from the in-memory store (survives within-tab navigation even
   // when the GEDCOM is too large for history.pushState or sessionStorage).
-  const stored = getStoredGedcom(hash);
+  let stored = getStoredGedcom(hash);
+  if (!stored) {
+    // A tree of the library: read it again from the device.
+    const treeId = treeIdFromHash(hash);
+    const tree = treeId
+      ? await getTree(treeId).catch(() => undefined)
+      : undefined;
+    if (tree) {
+      stored = await loadFile(tree.file);
+      storeGedcom(hash, stored.gedcom, stored.images);
+    }
+  }
   if (!stored) {
     throw new TopolaError(
       'ERROR_LOADING_UPLOADED_FILE',
