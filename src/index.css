@@ -563,3 +563,106 @@ div.zoom {
     right: 0;
   }
 }
+
+/* "Whole tree" chart */
+#fullTreeContainer {
+  flex: 1 1 auto;
+  position: relative;
+  overflow: hidden;
+}
+
+#fullTreeContainer .full-tree-style {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1;
+}
+
+.full-tree-svg {
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.full-tree-link {
+  fill: none;
+  stroke: #777;
+  stroke-width: 1.5px;
+}
+
+.full-tree-family {
+  fill: #777;
+}
+
+.full-tree-person {
+  cursor: pointer;
+}
+
+.full-tree-person text {
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.full-tree-person .first-name {
+  font-weight: 600;
+}
+
+.full-tree-person .last-name {
+  text-transform: uppercase;
+}
+
+.full-tree-person .dates {
+  font-size: 11px;
+}
+
+/* Hourglass look: white box, colored border like Topola's own charts. */
+.full-tree-person.hourglass rect {
+  fill: #fff;
+  stroke: #999;
+  stroke-width: 1px;
+}
+
+.full-tree-person.hourglass.male rect {
+  fill: #e6f0f8;
+  stroke: #6b9bc3;
+}
+
+.full-tree-person.hourglass.female rect {
+  fill: #fbe9ef;
+  stroke: #c98aa0;
+}
+
+.full-tree-person.hourglass text {
+  fill: #222;
+}
+
+.full-tree-person.hourglass .dates {
+  fill: #666;
+}
+
+/* Donatso look: filled colored cards with white text. */
+.full-tree-person.donatso rect {
+  fill: lightgray;
+}
+
+.full-tree-person.donatso.male rect {
+  fill: rgb(120, 159, 172);
+}
+
+.full-tree-person.donatso.female rect {
+  fill: rgb(196, 138, 146);
+}
+
+.full-tree-person.donatso text {
+  fill: #fff;
+}
+
+.full-tree-person.selected rect {
+  stroke: #000;
+  stroke-width: 3px;
+}
+
+.full-tree-message {
+  padding: 20px;
+}

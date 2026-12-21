@@ -118,6 +118,7 @@ export function getArguments(
     ['fancy', ChartType.Fancy],
     ['donatso', ChartType.Donatso],
     ['transit', ChartType.Transit],
+    ['full', ChartType.Full],
   ]);
 
   const hash = getParam('file');

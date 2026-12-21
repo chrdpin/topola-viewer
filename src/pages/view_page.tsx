@@ -14,6 +14,7 @@ import {ProgressPill} from '../components/progress_pill';
 import {V4Banner} from '../components/v4_banner';
 import {DataSourceEnum} from '../datasource/data_source';
 import {DonatsoChart} from '../donatso-chart';
+import {FullTreeChart} from '../full-tree-chart';
 import {useGenealogyLoader} from '../hooks/use_genealogy_loader';
 import {useGoogleDriveAuth} from '../hooks/use_google_drive_auth';
 import {useUrlState} from '../hooks/use_url_state';
@@ -143,6 +144,16 @@ export function ViewPage() {
     if (!data) {
       return null;
     }
+    if (chartType === ChartType.Full) {
+      return (
+        <FullTreeChart
+          data={data.chartData}
+          selection={selection}
+          onSelection={onSelection}
+          onFirstRender={() => setLoadingStatus('')}
+        />
+      );
+    }
     if (chartType === ChartType.Donatso) {
       return (
         <DonatsoChart
@@ -206,7 +217,8 @@ export function ViewPage() {
                 onConfigChange={onConfigChange}
                 onExpandAll={
                   chartType !== ChartType.Fancy &&
-                  chartType !== ChartType.Donatso
+                  chartType !== ChartType.Donatso &&
+                  chartType !== ChartType.Full
                     ? () => setExpandAllRequest((n) => n + 1)
                     : undefined
                 }
@@ -236,7 +248,9 @@ export function ViewPage() {
       <TopBar
         data={data?.chartData}
         allowAllRelativesChart={sourceSpec?.source !== DataSourceEnum.WIKITREE}
-        allowPrintAndDownload={chartType !== ChartType.Donatso}
+        allowPrintAndDownload={
+          chartType !== ChartType.Donatso && chartType !== ChartType.Full
+        }
         showingChart={
           state === AppState.SHOWING_CHART || state === AppState.LOADING_MORE
         }

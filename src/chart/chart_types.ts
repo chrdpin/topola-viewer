@@ -20,6 +20,8 @@ export enum ChartType {
   Donatso,
   Fancy,
   Transit,
+  /** Every person of the file at once. */
+  Full,
 }
 
 export interface ChartProps {
