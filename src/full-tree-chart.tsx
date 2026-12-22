@@ -17,9 +17,9 @@ import {
   PersonRecord,
   createModelGraph,
 } from 'topola/model';
-import {createDetailedNodePlugin} from 'topola/presets';
 import {ColorTarget} from 'topola/toolkit';
 import {buildSchemes, lookTheme} from './chart/chart_wrapper';
+import {createViewerDetailedPlugin} from './chart/explicit_content';
 import {
   FAMILY_SIZE,
   FullTreeLayout,
@@ -41,6 +41,7 @@ import {
   AllowedFont,
   ChartColors,
   DEFAULT_FONT_FAMILY,
+  DateLabels,
   Ids,
   Occupations,
   Sex,
@@ -76,6 +77,7 @@ export interface FullTreeChartProps {
   hideIds?: Ids;
   hideSex?: Sex;
   occupations?: Occupations;
+  dateLabels?: DateLabels;
   titles?: Titles;
 }
 
@@ -168,7 +170,8 @@ export function FullTreeChart(props: FullTreeChartProps) {
 
   // Topola's node plug-in and theme, as in the hourglass chart.
   const topola = useMemo(() => {
-    const plugin = createDetailedNodePlugin({
+    const plugin = createViewerDetailedPlugin({
+      inWords: props.dateLabels !== DateLabels.SYMBOLS,
       model: props.data,
       locale: intl.locale,
       hideId: (person: PersonRecord) =>
@@ -194,6 +197,7 @@ export function FullTreeChart(props: FullTreeChartProps) {
     props.hideSex,
     props.occupations,
     props.titles,
+    props.dateLabels,
     props.colorTarget,
     font,
   ]);

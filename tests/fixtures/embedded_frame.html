@@ -16,10 +16,7 @@
       }
 
       window.addEventListener('message', function (message) {
-        if (
-          message.data &&
-          message.data.message === 'ready'
-        ) {
+        if (message.data && message.data.message === 'ready') {
           ready = true;
           maybeSendData();
         }

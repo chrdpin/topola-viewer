@@ -110,11 +110,14 @@
   --af-selected: #d4a466;
 }
 
-*, *:before, *:after {
+*,
+*:before,
+*:after {
   box-sizing: border-box;
 }
 
-body, html {
+body,
+html {
   height: 100%;
   margin: 0;
   padding: 0;
@@ -128,7 +131,11 @@ body {
   background-color: var(--af-bg);
 }
 
-h1, h2, h3, h4, h5 {
+h1,
+h2,
+h3,
+h4,
+h5 {
   font-family: var(--af-font);
   line-height: 1.28571429em;
   margin: calc(28px - 0.14285714em) 0em 14px;
@@ -144,11 +151,19 @@ h4 {
   font-size: 15px;
 }
 
-h1:first-child, h2:first-child, h3:first-child, h4:first-child, h5:first-child {
+h1:first-child,
+h2:first-child,
+h3:first-child,
+h4:first-child,
+h5:first-child {
   margin-top: 0em;
 }
 
-h1:last-child, h2:last-child, h3:last-child, h4:last-child, h5:last-child {
+h1:last-child,
+h2:last-child,
+h3:last-child,
+h4:last-child,
+h5:last-child {
   margin-bottom: 0em;
 }
 
@@ -398,7 +413,9 @@ h1.intro-title {
 }
 
 div.zoom {
-  box-shadow: var(--af-shadow), 0 0 0 1px var(--af-line);
+  box-shadow:
+    var(--af-shadow),
+    0 0 0 1px var(--af-line);
   border-radius: 4px;
   position: fixed;
   margin: 10px;
@@ -466,7 +483,7 @@ div.zoom {
 
 .topbar-item > img.menu-icon,
 .mantine-Menu-item img.menu-icon,
-.ui.menu .item>img:not(.ui).menu-icon {
+.ui.menu .item > img:not(.ui).menu-icon {
   width: 24px;
   height: 24px;
   margin-right: 5px;
@@ -532,7 +549,7 @@ div.zoom {
 }
 
 .hidden-image {
- display: none !important;
+  display: none !important;
 }
 
 .modal-image {
@@ -550,7 +567,6 @@ div.zoom {
   height: 100%;
 }
 
-
 #dotatsoSvgContainer {
   flex: 1 1 auto;
   overflow: auto;
@@ -562,15 +578,20 @@ div.zoom {
   height: 100%;
 }
 
-#dotatsoSvgContainer rect.card-female, #dotatsoSvgContainer .card-female .card-body-rect, #dotatsoSvgContainer .card-female .text-overflow-mask {
+#dotatsoSvgContainer rect.card-female,
+#dotatsoSvgContainer .card-female .card-body-rect,
+#dotatsoSvgContainer .card-female .text-overflow-mask {
   fill: rgb(196, 138, 146);
 }
 
-#dotatsoSvgContainer rect.card-male, #dotatsoSvgContainer .card-male .card-body-rect, #dotatsoSvgContainer .card-male .text-overflow-mask {
+#dotatsoSvgContainer rect.card-male,
+#dotatsoSvgContainer .card-male .card-body-rect,
+#dotatsoSvgContainer .card-male .text-overflow-mask {
   fill: rgb(120, 159, 172);
 }
 
-#dotatsoSvgContainer .card-genderless .card-body-rect, #dotatsoSvgContainer .card-genderless .text-overflow-mask {
+#dotatsoSvgContainer .card-genderless .card-body-rect,
+#dotatsoSvgContainer .card-genderless .text-overflow-mask {
   fill: lightgray;
 }
 
@@ -750,7 +771,7 @@ div.zoom {
     margin-right: 0;
   }
 
-  .ui.search>.results {
+  .ui.search > .results {
     left: initial;
     right: 0;
   }

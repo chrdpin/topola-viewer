@@ -76,6 +76,7 @@ export function Chart(props: ChartProps) {
         props.hideIds !== prevProps.hideIds ||
         props.hideSex !== prevProps.hideSex ||
         props.occupations !== prevProps.occupations ||
+        props.dateLabels !== prevProps.dateLabels ||
         props.titles !== prevProps.titles ||
         props.placeDisplay !== prevProps.placeDisplay ||
         props.placeCount !== prevProps.placeCount ||

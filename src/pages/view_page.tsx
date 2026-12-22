@@ -158,6 +158,7 @@ export function ViewPage() {
           hideIds={config.id}
           hideSex={config.sex}
           occupations={config.occupations}
+          dateLabels={config.dateLabels}
           titles={config.titles}
           onFirstRender={() => setLoadingStatus('')}
         />
@@ -188,6 +189,7 @@ export function ViewPage() {
         hideIds={config.id}
         hideSex={config.sex}
         occupations={config.occupations}
+        dateLabels={config.dateLabels}
         titles={config.titles}
         placeDisplay={config.place}
         placeCount={config.placeCount}

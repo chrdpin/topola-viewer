@@ -13,6 +13,7 @@ import {DataSourceEnum} from '../datasource/data_source';
 import {
   ChartColors,
   configToArgs,
+  DateLabels,
   DEFALUT_CONFIG,
   DEFAULT_FONT_FAMILY,
   GenerationLimit,
@@ -142,6 +143,7 @@ describe('url_args', () => {
         placeCount: 2,
         occupations: Occupations.HIDE,
         titles: Titles.HIDE,
+        dateLabels: DateLabels.WORDS,
         generationsUp: GenerationLimit.ALL,
         generationsUpCount: 3,
         generationsDown: GenerationLimit.ALL,
@@ -315,6 +317,7 @@ describe('url_args', () => {
         placeCount: 5,
         occupations: Occupations.SHOW,
         titles: Titles.SHOW,
+        dateLabels: DateLabels.WORDS,
         generationsUp: GenerationLimit.ALL,
         generationsUpCount: 3,
         generationsDown: GenerationLimit.ALL,

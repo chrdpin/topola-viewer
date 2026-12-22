@@ -122,3 +122,57 @@ describe('remarriages in the full tree', () => {
     }
   });
 });
+
+describe('families with a missing spouse in the full tree', () => {
+  it('starts the links of the children from a box', async () => {
+    const data = {
+      indis: [
+        {id: 'P', firstName: 'Paul', sex: 'M', fams: ['F1', 'F2']},
+        {id: 'J', firstName: 'Jeanne', sex: 'F', fams: ['F1']},
+        {id: 'K1', firstName: 'Louis', famc: 'F1'},
+        {id: 'K2', firstName: 'Pierre', famc: 'F2'},
+        {id: 'M', firstName: 'Marie', sex: 'F', fams: ['F3']},
+        {id: 'K3', firstName: 'Rose', famc: 'F3'},
+      ],
+      fams: [
+        {id: 'F1', husb: 'P', wife: 'J', children: ['K1']},
+        // Second family of Paul, mother unknown.
+        {id: 'F2', husb: 'P', children: ['K2']},
+        // Mother alone.
+        {id: 'F3', wife: 'M', children: ['K3']},
+      ],
+    };
+    const graph = buildCoupleGraph(data);
+    // Paul is drawn again for his second family, as in the hourglass chart.
+    expect(graph.nodes.find((n) => n.id === 'fam:F2')?.indiId).toBe('P');
+
+    const plugin = createDetailedNodePlugin({
+      model: data,
+    }) as unknown as NodePlugin<CoreTheme>;
+    const layout = await computeTopolaFullTreeLayout(
+      data,
+      plugin,
+      {...TOPOLA_CORE_THEME, ...plugin.defaultTheme} as CoreTheme,
+      createFixedTextMeasurer(),
+    );
+    for (const [famNode, child] of [
+      ['fam:F2', 'K2'],
+      ['fam:F3', 'K3'],
+    ]) {
+      const node = layout.nodes.find((n) => n.id === famNode);
+      const link = layout.links.find((l) => l.childIndiId === child);
+      expect(node && link).toBeTruthy();
+      if (!node || !link) {
+        continue;
+      }
+      // The link starts at the bottom of the parent's box (no marriage box).
+      const start = link.points[0];
+      const left = node.x + node.bounds.x;
+      expect(start.x).toBeGreaterThanOrEqual(left);
+      expect(start.x).toBeLessThanOrEqual(left + node.bounds.width);
+      expect(
+        Math.abs(start.y - (node.y + node.bounds.y + node.bounds.height)),
+      ).toBeLessThan(2);
+    }
+  });
+});
