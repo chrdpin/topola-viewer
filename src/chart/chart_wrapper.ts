@@ -1,4 +1,4 @@
-import {max, min} from 'd3-array';
+import {min} from 'd3-array';
 import {interpolateNumber} from 'd3-interpolate';
 import {BaseType, select, Selection} from 'd3-selection';
 import 'd3-transition';
@@ -7,6 +7,8 @@ import {
   zoom,
   ZoomBehavior,
   ZoomedElementBaseType,
+  zoomIdentity,
+  ZoomTransform,
   zoomTransform,
 } from 'd3-zoom';
 import {IntlShape} from 'react-intl';
@@ -166,23 +168,53 @@ function zoomed(
   const parent = select('#svgContainer').node() as Element;
 
   const scale = event.transform.k;
-  const offsetX = max([0, (parent.clientWidth - size[0] * scale) / 2]);
-  const offsetY = max([0, (parent.clientHeight - size[1] * scale) / 2]);
+  const [marginX, marginY] = viewMargin(parent);
   select('#chartSvg')
     .attr('width', size[0] * scale)
     .attr('height', size[1] * scale)
-    .attr('transform', `translate(${offsetX}, ${offsetY})`);
+    .style('margin', `${marginY}px ${marginX}px`);
   select('#chart').attr('transform', `scale(${scale})`);
 
-  parent.scrollLeft = -event.transform.x;
-  parent.scrollTop = -event.transform.y;
+  parent.scrollLeft = marginX - event.transform.x;
+  parent.scrollTop = marginY - event.transform.y;
+}
+
+/**
+ * Room around the chart, in pixels: half the screen on each side, so that
+ * every part of the chart, even a corner, can be dragged to the middle of
+ * the screen, as in the full tree.
+ */
+function viewMargin(parent: Element): [number, number] {
+  return [parent.clientWidth / 2, parent.clientHeight / 2];
+}
+
+/**
+ * Keeps the chart within reach while dragging: at least one point of it
+ * stays at the middle of the screen or beyond.
+ */
+function constrainToMargin(size: [number, number]) {
+  return (transform: ZoomTransform): ZoomTransform => {
+    const parent = select('#svgContainer').node() as Element | null;
+    if (!parent) {
+      return transform;
+    }
+    const [marginX, marginY] = viewMargin(parent);
+    const k = transform.k;
+    const x = Math.min(marginX, Math.max(marginX - size[0] * k, transform.x));
+    const y = Math.min(marginY, Math.max(marginY - size[1] * k, transform.y));
+    return x === transform.x && y === transform.y
+      ? transform
+      : zoomIdentity.translate(x, y).scale(k);
+  };
 }
 
 /** Called when the scrollbars are used. */
 function scrolled() {
   const parent = select('#svgContainer').node() as Element;
-  const x = parent.scrollLeft + parent.clientWidth / 2;
-  const y = parent.scrollTop + parent.clientHeight / 2;
+  // The middle of the screen, in the chart: the margin around the chart is
+  // half the screen.
+  const x = parent.scrollLeft;
+  const y = parent.scrollTop;
   const scale = zoomTransform(parent).k;
   select(parent).call(zoom().translateTo, x / scale, y / scale);
 }
@@ -201,8 +233,8 @@ function getScrollbarAwareSize(
 
 /**
  * Calculates the allowed zoom scale range.
- * Sets the minimum scale so the chart cannot zoom out beyond full visibility,
- * and fixes the maximum scale at 2.
+ * Lets the chart be zoomed out to at least a quarter of its size, or to the
+ * whole chart on screen if that is smaller, and zoomed in up to 3 times.
  */
 function calculateScaleExtent(
   parent: Element,
@@ -219,8 +251,8 @@ function calculateScaleExtent(
     availHeight / layout.size[1],
   ])!;
 
-  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-  return [max([0.1, zoomOutFactor])!, 2];
+  // Zooming out further than the whole chart is allowed, as in the full tree.
+  return [Math.max(0.02, Math.min(0.25, zoomOutFactor)), 3];
 }
 
 export function buildSchemes(
@@ -343,10 +375,7 @@ export class ChartWrapper {
       return undefined;
     }
     const scale = zoomTransform(parent).k;
-    const offsetX =
-      max([0, (parent.clientWidth - layout.size[0] * scale) / 2]) ?? 0;
-    const offsetY =
-      max([0, (parent.clientHeight - layout.size[1] * scale) / 2]) ?? 0;
+    const [offsetX, offsetY] = viewMargin(parent);
     const anchorOffset = node.expanderAnchors[slot];
     const [x, y] = toContainerPoint(
       layout,
@@ -527,7 +556,7 @@ export class ChartWrapper {
 
     this.zoomBehavior = zoom()
       .scaleExtent(extent)
-      .translateExtent([[0, 0], layout.size])
+      .constrain(constrainToMargin(layout.size))
       .on('zoom', (event) => zoomed(layout.size, event));
 
     select(parent).on('scroll', scrolled).call(this.zoomBehavior);
@@ -545,12 +574,9 @@ export class ChartWrapper {
       };
     };
 
-    const dx = parent.clientWidth / 2 - layout.origin[0] * scale;
-    const dy = parent.clientHeight / 2 - layout.origin[1] * scale;
-    const offsetX =
-      max([0, (parent.clientWidth - layout.size[0] * scale) / 2]) ?? 0;
-    const offsetY =
-      max([0, (parent.clientHeight - layout.size[1] * scale) / 2]) ?? 0;
+    const [offsetX, offsetY] = viewMargin(parent);
+    const dx = parent.clientWidth / 2 - offsetX - layout.origin[0] * scale;
+    const dy = parent.clientHeight / 2 - offsetY - layout.origin[1] * scale;
 
     let targetScrollLeft: number | undefined;
     let targetScrollTop: number | undefined;
@@ -610,6 +636,7 @@ export class ChartWrapper {
 
     // Interrupt any in-flight viewport transition so rapid clicks stay synchronized.
     svg.interrupt();
+    svg.style('margin', `${offsetY}px ${offsetX}px`);
 
     if (options.animate) {
       const svgTransition = svg
@@ -617,7 +644,6 @@ export class ChartWrapper {
         .delay(ANIMATION_FADE_MS)
         .duration(ANIMATION_MOVE_MS);
       svgTransition
-        .attr('transform', `translate(${offsetX}, ${offsetY})`)
         .attr('width', layout.size[0] * scale)
         .attr('height', layout.size[1] * scale);
       if (targetScrollLeft !== undefined && targetScrollTop !== undefined) {
@@ -627,7 +653,6 @@ export class ChartWrapper {
       }
     } else {
       svg
-        .attr('transform', `translate(${offsetX}, ${offsetY})`)
         .attr('width', layout.size[0] * scale)
         .attr('height', layout.size[1] * scale);
       if (targetScrollLeft !== undefined && targetScrollTop !== undefined) {

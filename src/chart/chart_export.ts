@@ -453,6 +453,8 @@ function getStrippedSvg(forPdf = false) {
   }
 
   svg.removeAttribute('transform');
+  // The margin that lets the chart be dragged anywhere on screen.
+  (svg as SVGElement).style.removeProperty('margin');
   const parent = select('#svgContainer').node() as Element;
   const scale = zoomTransform(parent).k;
   svg.setAttribute('width', String(Number(svg.getAttribute('width')) / scale));
