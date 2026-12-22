@@ -19,6 +19,7 @@ import {HashRouter as Router, useLocation} from 'react-router';
 import {App} from './app';
 import './index.css';
 import {AppThemeProvider} from './theme/app_theme';
+import {listenForInstallPrompt} from './util/install_prompt';
 import {getMessagesForLanguage, resolveLanguage} from './util/locale';
 import {MediaContextProvider, mediaStyles} from './util/media';
 
@@ -46,6 +47,7 @@ const browser = detect();
 
 // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
 const container = document.getElementById('root')!;
+listenForInstallPrompt();
 const root = createRoot(container);
 
 if (browser && browser.name === 'ie') {

@@ -26,6 +26,7 @@ import {getUrlForArgs} from '../util/url_args';
 import {isOnWikitreeDomain} from '../util/wikitree_util';
 import {AppearanceMenu} from './appearance_menu';
 import {GoogleDriveMenu} from './google_drive_menu';
+import {InstallButton} from './install_button';
 import {MenuItem, MenuType} from './menu_item';
 import {SearchBar} from './search';
 import {UploadMenu} from './upload_menu';
@@ -470,8 +471,11 @@ export function TopBar(props: Props) {
           style={{
             // The search box already takes the free space when shown.
             marginLeft: props.showingChart && props.data ? 0 : 'auto',
+            display: 'flex',
+            alignItems: 'center',
           }}
         >
+          <InstallButton compact />
           <AppearanceMenu />
         </div>
       </>
@@ -493,6 +497,7 @@ export function TopBar(props: Props) {
         >
           {googleDriveDisconnectMenu(ScreenSize.LARGE)}
           {wikiTreeLoginMenu(ScreenSize.LARGE)}
+          <InstallButton />
           <AppearanceMenu />
         </div>
       </>
