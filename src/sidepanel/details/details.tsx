@@ -17,6 +17,7 @@ import {AdditionalFiles, FileEntry} from './additional-files';
 import {ALL_SUPPORTED_EVENT_TYPES, Events} from './events';
 import {ImmediateFamily} from './immediate-family';
 import {MultilineText} from './multiline-text';
+import {PersonMediaEditor} from './person-media-editor';
 import {Sources} from './sources';
 import {TranslatedTag} from './translated-tag';
 import {WrappedImage} from './wrapped-image';
@@ -426,6 +427,7 @@ export function Details(props: Props) {
           imageDetails,
           props.images,
         )}
+        <PersonMediaEditor indiId={props.indi} />
         <ImmediateFamily gedcom={props.gedcom} indi={props.indi} />
         <Events
           gedcom={props.gedcom}

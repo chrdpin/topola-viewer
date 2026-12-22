@@ -5,8 +5,10 @@
  */
 
 const DB_NAME = 'arbre-familial';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE = 'trees';
+/** Photos and documents added in the app, see person_media.ts. */
+export const MEDIA_STORE = 'media';
 
 /** Prefix of the `file=` URL parameter of a tree opened from the library. */
 const LIBRARY_HASH_PREFIX = 'arbre-';
@@ -28,7 +30,7 @@ export interface SavedTree {
 /** A tree without its file, for the list. */
 export type SavedTreeInfo = Omit<SavedTree, 'file'>;
 
-function request<T>(req: IDBRequest<T>): Promise<T> {
+export function request<T>(req: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -37,12 +39,21 @@ function request<T>(req: IDBRequest<T>): Promise<T> {
 
 let dbPromise: Promise<IDBDatabase> | undefined;
 
-function openDb(): Promise<IDBDatabase> {
+export function openDb(): Promise<IDBDatabase> {
   if (!dbPromise) {
     dbPromise = new Promise((resolve, reject) => {
       const req = indexedDB.open(DB_NAME, DB_VERSION);
       req.onupgradeneeded = () => {
-        req.result.createObjectStore(STORE, {keyPath: 'id'});
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE)) {
+          db.createObjectStore(STORE, {keyPath: 'id'});
+        }
+        if (!db.objectStoreNames.contains(MEDIA_STORE)) {
+          db.createObjectStore(MEDIA_STORE, {keyPath: 'id'}).createIndex(
+            'treeId',
+            'treeId',
+          );
+        }
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
@@ -73,7 +84,7 @@ export function nameFromFileName(fileName: string): string {
   return fileName.replace(/\.(ged|gdz|gedzip|zip)$/i, '') || fileName;
 }
 
-function newId(): string {
+export function newId(): string {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
 
@@ -161,8 +172,39 @@ export async function renameTree(id: string, name: string): Promise<void> {
   await request((await store('readwrite')).put({...tree, name}));
 }
 
+/** Deletes a tree and the photos and documents added to it. */
 export async function deleteTree(id: string): Promise<void> {
-  await request((await store('readwrite')).delete(id));
+  const db = await openDb();
+  const tx = db.transaction([STORE, MEDIA_STORE], 'readwrite');
+  tx.objectStore(STORE).delete(id);
+  const media = tx.objectStore(MEDIA_STORE);
+  const keys = await request(media.index('treeId').getAllKeys(id));
+  for (const key of keys) {
+    media.delete(key);
+  }
+  await new Promise<void>((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+/**
+ * Marks a tree as changed, e.g. after a photo was added, so that its new
+ * `file=` URL parameter skips the copies cached before. Returns the tree.
+ */
+export async function touchTree(id: string): Promise<SavedTreeInfo> {
+  const tree = await getTree(id);
+  if (!tree) {
+    throw new Error(`No tree ${id}`);
+  }
+  const updated = {
+    ...tree,
+    updatedAt: Math.max(Date.now(), tree.updatedAt + 1),
+  };
+  await request((await store('readwrite')).put(updated));
+  const info: Partial<SavedTree> = {...updated};
+  delete info.file;
+  return info as SavedTreeInfo;
 }
 
 /**
