@@ -407,12 +407,26 @@ export async function computeTopolaFullTreeLayout(
     }
     const y =
       left.y - Math.min(left.extents.alongBefore, b.extents.alongBefore) / 2;
+    // From person box to person box: a marriage box wider than the person
+    // above it reaches further out, and the line would stop in the void.
+    const persons = (n: LayoutNode) =>
+      n.regions.filter((r) => r.kind === 'person');
+    const from = Math.max(
+      ...persons(left).map((r) => left.x + r.x + r.width),
+      -Infinity,
+    );
+    const to = Math.min(...persons(b).map((r) => b.x + r.x), Infinity);
     links.push({
       id: `${left.id}~${toNodeId}`,
       kind: 'additionalMarriage',
       points: [
-        {x: left.x + left.bounds.x + left.bounds.width, y},
-        {x: b.x + b.bounds.x, y},
+        {
+          x: Number.isFinite(from)
+            ? from
+            : left.x + left.bounds.x + left.bounds.width,
+          y,
+        },
+        {x: Number.isFinite(to) ? to : b.x + b.bounds.x, y},
       ],
     });
   }

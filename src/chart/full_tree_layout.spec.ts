@@ -123,6 +123,54 @@ describe('remarriages in the full tree', () => {
   });
 });
 
+describe('dashed line of a remarriage', () => {
+  it('ends on the box of the other spouse, not on a wide marriage box', async () => {
+    const data = {
+      indis: [
+        {id: 'P', firstName: 'Pierre', sex: 'M', fams: ['F1', 'F2']},
+        {id: 'A', firstName: 'Anne', sex: 'F', fams: ['F1']},
+        {id: 'B', firstName: 'Lou', sex: 'F', fams: ['F2']},
+      ],
+      fams: [
+        {id: 'F1', husb: 'P', wife: 'A'},
+        {
+          id: 'F2',
+          husb: 'P',
+          wife: 'B',
+          // A long place makes the marriage box wider than Lou's box.
+          marriage: {
+            date: {year: 1773},
+            place: 'Saint-Brieuc, 22278, Côtes-d’Armor, Bretagne, France',
+          },
+        },
+      ],
+    };
+    const plugin = createDetailedNodePlugin({
+      model: data,
+    }) as unknown as NodePlugin<CoreTheme>;
+    const layout = await computeTopolaFullTreeLayout(
+      data,
+      plugin,
+      {...TOPOLA_CORE_THEME, ...plugin.defaultTheme} as CoreTheme,
+      createFixedTextMeasurer(),
+    );
+    const [dashed] = layout.links.filter(
+      (l) => l.kind === 'additionalMarriage',
+    );
+    const box = (indiId: string) => {
+      for (const n of layout.nodes) {
+        const r = n.regions.find((r) => r.kind === 'person' && r.id === indiId);
+        if (r) {
+          return {left: n.x + r.x, right: n.x + r.x + r.width};
+        }
+      }
+      throw new Error(indiId);
+    };
+    expect(dashed.points[0].x).toBeCloseTo(box('P').right);
+    expect(dashed.points[1].x).toBeCloseTo(box('B').left);
+  });
+});
+
 describe('families with a missing spouse in the full tree', () => {
   it('starts the links of the children from a box', async () => {
     const data = {
