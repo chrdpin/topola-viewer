@@ -35,8 +35,7 @@ export const UPLOAD_ACCEPT = isMobileDevice
  * tree in the library of the device and shows it.
  */
 export function useUploadHandler() {
-  const navigate = useNavigate();
-  const location = useLocation();
+  const importFiles = useImportFiles();
 
   return async function handleUpload(event: SyntheticEvent<HTMLInputElement>) {
     const files = (event.target as HTMLInputElement).files;
@@ -48,6 +47,26 @@ export function useUploadHandler() {
     analyticsEvent('upload_files_selected', {
       event_value: files.length,
     });
+    await importFiles(filesArray);
+  };
+}
+
+/**
+ * Returns a function that opens files (a GEDCOM or .gdz file, possibly with
+ * images), saves the tree in the library of the device and shows it. Used
+ * by the file inputs and for files received from other apps.
+ */
+export function useImportFiles() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  return async function importFiles(
+    filesArray: File[],
+    options?: {replace?: boolean},
+  ) {
+    if (!filesArray.length) {
+      return;
+    }
 
     const gedcomFile =
       filesArray.length === 1
@@ -98,7 +117,7 @@ export function useUploadHandler() {
     // Use history.replace() when reuploading the same file and history.push() when loading
     // a new file.
     const search = queryString.parse(location.search);
-    const replace = search.file === key;
+    const replace = options?.replace || search.file === key;
 
     navigate(
       {

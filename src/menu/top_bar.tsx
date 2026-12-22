@@ -8,6 +8,7 @@ import {
   IconLogout,
   IconMenu2,
   IconPrinter,
+  IconShare,
   IconSitemap,
   IconTrain,
   IconUsers,
@@ -30,6 +31,7 @@ import {SearchBar} from './search';
 import {UploadMenu} from './upload_menu';
 import {UrlMenu} from './url_menu';
 import {useSearch} from './use_search';
+import {useShareCurrentTree} from './use_share_tree';
 import {WikiTreeLoginMenu, WikiTreeMenu} from './wikitree_menu';
 
 enum ScreenSize {
@@ -68,6 +70,7 @@ interface Props {
 export function TopBar(props: Props) {
   const navigate = useNavigate();
   const location = useLocation();
+  const shareTree = useShareCurrentTree();
 
   // WikiTree menus only work when hosted on apps.wikitree.com because
   // WikiTree's API requires same-origin access. The CORS proxy workaround is
@@ -157,6 +160,19 @@ export function TopBar(props: Props) {
       case ScreenSize.LARGE:
         return (
           <>
+            {shareTree.available ? (
+              <button
+                className="topbar-item"
+                onClick={() => void shareTree.share()}
+                disabled={shareTree.busy}
+              >
+                <IconShare
+                  size={18}
+                  style={{marginRight: 6, verticalAlign: 'middle'}}
+                />
+                <FormattedMessage id="menu.share" defaultMessage="Share" />
+              </button>
+            ) : null}
             <button
               className="topbar-item"
               onClick={props.eventHandlers?.onPrint}
@@ -240,6 +256,20 @@ export function TopBar(props: Props) {
       case ScreenSize.SMALL:
         return (
           <>
+            {shareTree.available ? (
+              <>
+                <Menu.Item
+                  leftSection={<IconShare size={18} />}
+                  onClick={() => void shareTree.share()}
+                >
+                  <FormattedMessage
+                    id="menu.share_tree"
+                    defaultMessage="Share the tree"
+                  />
+                </Menu.Item>
+                <Menu.Divider />
+              </>
+            ) : null}
             <Menu.Item
               leftSection={<IconPrinter size={18} />}
               onClick={props.eventHandlers?.onPrint}

@@ -12,12 +12,14 @@ import {
   IconFileImport,
   IconPencil,
   IconRefresh,
+  IconShare,
   IconTrash,
 } from '@tabler/icons-react';
 import {SyntheticEvent, useEffect, useRef, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {Link, useLocation} from 'react-router';
 import {loadFile} from '../datasource/load_data';
+import {shareTree} from '../datasource/share_tree';
 import {
   SavedTreeInfo,
   deleteTree,
@@ -54,6 +56,18 @@ export function TreeLibrary() {
   const replaceInput = useRef<HTMLInputElement>(null);
   const replacing = useRef<SavedTreeInfo>(undefined);
   const handleUpload = useUploadHandler();
+  const [sharing, setSharing] = useState<string>();
+
+  async function onShare(tree: SavedTreeInfo) {
+    setSharing(tree.id);
+    try {
+      await shareTree(tree.id, tree.name);
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setSharing(undefined);
+    }
+  }
 
   async function refresh() {
     try {
@@ -162,6 +176,24 @@ export function TreeLibrary() {
               </Text>
             </Link>
             <Group gap={4} wrap="nowrap">
+              <Tooltip
+                label={intl.formatMessage({
+                  id: 'library.share',
+                  defaultMessage: 'Share (with its photos)',
+                })}
+              >
+                <ActionIcon
+                  variant="subtle"
+                  loading={sharing === tree.id}
+                  aria-label={intl.formatMessage({
+                    id: 'library.share',
+                    defaultMessage: 'Share (with its photos)',
+                  })}
+                  onClick={() => void onShare(tree)}
+                >
+                  <IconShare size={18} />
+                </ActionIcon>
+              </Tooltip>
               <Tooltip
                 label={intl.formatMessage({
                   id: 'library.rename',

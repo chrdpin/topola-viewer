@@ -46,12 +46,46 @@ export default defineConfig({
             purpose: 'maskable',
           },
         ],
+        // Android: "Share" from another app (mail, messages, files) offers
+        // Arbre familial; see public/recevoir-sw.js.
+        share_target: {
+          action: './recevoir',
+          method: 'POST',
+          enctype: 'multipart/form-data',
+          params: {
+            files: [
+              {
+                name: 'fichiers',
+                accept: [
+                  '.ged',
+                  '.gdz',
+                  'application/zip',
+                  'application/octet-stream',
+                  'text/plain',
+                  'image/*',
+                ],
+              },
+            ],
+          },
+        },
+        // Windows, Mac, ChromeOS: "Open with" Arbre familial on .ged and
+        // .gdz files, once the app is installed; see src/util/launch_files.ts.
+        file_handlers: [
+          {
+            action: './',
+            accept: {
+              'application/x-gedcom': ['.ged'],
+              'application/x-gedzip': ['.gdz'],
+            },
+          },
+        ],
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,jpg,svg,woff2,json}'],
         // The app bundle is large (charts, PDF export); cache it whole.
         maximumFileSizeToCacheInBytes: 15 * 1024 * 1024,
         navigateFallback: 'index.html',
+        importScripts: ['recevoir-sw.js'],
       },
     }),
     {
