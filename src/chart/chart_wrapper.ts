@@ -30,7 +30,6 @@ import {
   PersonRecord,
 } from 'topola/model';
 import {
-  createDetailedNodePlugin,
   createFancyConfig,
   DEFAULT_FANCY_THEME,
   FancyTheme,
@@ -43,6 +42,7 @@ import {PRIVATE_ID_PREFIX} from '../datasource/wikitree_api';
 import {
   AllowedFont,
   ChartColors,
+  DateLabels,
   DEFAULT_FONT_FAMILY,
   ensureChartFontLoaded,
   getFontFamilyStack,
@@ -53,6 +53,7 @@ import {
 } from '../sidepanel/config/config';
 import {ChartLook, chartLookCss} from '../theme/chart_look';
 import {ChartProps, ChartType} from './chart_types';
+import {createViewerDetailedPlugin} from './explicit_content';
 import {createTransitConfig, TransitLabels, TransitTheme} from './transit_look';
 
 /** How much to zoom when using the +/- buttons. */
@@ -469,7 +470,8 @@ export class ChartWrapper {
       return transit as ChartConfig<ViewerChartTheme>;
     }
 
-    const nodePlugin = createDetailedNodePlugin({
+    const nodePlugin = createViewerDetailedPlugin({
+      inWords: props.dateLabels !== DateLabels.SYMBOLS,
       model: graph,
       locale,
       hideId,

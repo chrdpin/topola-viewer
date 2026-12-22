@@ -89,6 +89,12 @@ export function buildCoupleGraph(data: ModelData): CoupleGraph {
       // The new spouse of someone already drawn: alone, on the right.
       node.spouseId = fresh[0];
       home.set(fresh[0], {nodeId, slot: 'spouseParents'});
+    } else if (!fresh.length && placed.length) {
+      // Another family of persons already drawn, e.g. with an unknown
+      // spouse: they are drawn again, as in the hourglass chart, so that the
+      // children's links start from a box and not from an empty spot.
+      node.indiId = placed[0];
+      node.spouseId = placed[1];
     } else {
       if (fresh[0]) {
         node.indiId = fresh[0];
@@ -215,8 +221,13 @@ const LAYOUT_OPTIONS = {
   'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX',
   'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
   'elk.spacing.nodeNode': '15',
-  'elk.layered.spacing.nodeNodeBetweenLayers': '34',
-  'elk.layered.spacing.edgeNodeBetweenLayers': '12',
+  // Room between the rows, so that the horizontal parts of the links run
+  // clearly apart from the boxes and from each other.
+  'elk.layered.spacing.nodeNodeBetweenLayers': '44',
+  'elk.layered.spacing.edgeNodeBetweenLayers': '22',
+  'elk.layered.spacing.edgeEdgeBetweenLayers': '14',
+  // The children of a family share one line, as in the hourglass chart.
+  'elk.layered.mergeEdges': 'true',
   'elk.spacing.componentComponent': '60',
 };
 
@@ -307,6 +318,8 @@ export async function computeTopolaFullTreeLayout(
   const edges: ElkExtendedEdge[] = [];
   /** Child of each parent-child link, for the confidence of the link. */
   const childOfEdge = new Map<string, string>();
+  /** Node of the parents of each parent-child link. */
+  const parentOfEdge = new Map<string, string>();
   for (const fam of data.fams) {
     const from = graph.familyNode.get(fam.id);
     if (!from || !measured.has(from)) {
@@ -317,6 +330,7 @@ export async function computeTopolaFullTreeLayout(
       if (to && measured.has(to.nodeId)) {
         const id = `${from}>${child}`;
         childOfEdge.set(id, child);
+        parentOfEdge.set(id, from);
         edges.push({
           id,
           sources: [`${from}|children`],
@@ -355,17 +369,29 @@ export async function computeTopolaFullTreeLayout(
     byId.set(id, layoutNode);
   }
 
+  const famById = new Map(data.fams.map((fam) => [fam.id, fam]));
   const links: TopolaFullTreeLayout['links'] = (result.edges || []).map(
-    (edge) => ({
-      id: edge.id,
-      kind: 'parentChild' as const,
-      childIndiId: childOfEdge.get(edge.id),
-      points: (edge.sections || []).flatMap((s) => [
+    (edge) => {
+      const points = (edge.sections || []).flatMap((s) => [
         s.startPoint,
         ...(s.bendPoints || []),
         s.endPoint,
-      ]),
-    }),
+      ]);
+      // Without a marriage box, the line starts lower than the parents'
+      // boxes (where that box would be): draw it up to their bottom edge.
+      const parents = byId.get(parentOfEdge.get(edge.id) || '');
+      const fam = famById.get(nodeById.get(parents?.id || '')?.familyId || '');
+      const start = points[0];
+      if (parents && start && fam && !fam.marriage && start.y > parents.y + 1) {
+        points.unshift({x: start.x, y: parents.y});
+      }
+      return {
+        id: edge.id,
+        kind: 'parentChild' as const,
+        childIndiId: childOfEdge.get(edge.id),
+        points,
+      };
+    },
   );
   // A short dashed line to the node of each other marriage, from its
   // neighbour on the left: the marriages of a person follow each other.

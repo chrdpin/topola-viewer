@@ -214,5 +214,8 @@
   "menu.share": "Partager",
   "menu.share_tree": "Partager l'arbre",
   "library.share": "Partager (avec ses photos)",
-  "receive.opening": "Ouverture de l'arbre reçu…"
+  "receive.opening": "Ouverture de l'arbre reçu…",
+  "config.dateLabels": "Naissances, décès, mariages",
+  "config.dateLabels.WORDS": "en toutes lettres (Né le 8 janv. 1940)",
+  "config.dateLabels.SYMBOLS": "en symboles (* né, + décédé, ⚭ mariés)"
 }

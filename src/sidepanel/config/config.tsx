@@ -36,6 +36,14 @@ export enum Titles {
   SHOW,
 }
 
+/** How births, deaths and marriages are written in the boxes. */
+export enum DateLabels {
+  /** "Né le 8 janv. 1940", "à Lyon". */
+  WORDS,
+  /** "* 8 janv. 1940", as in Topola. */
+  SYMBOLS,
+}
+
 /** Whether to show all generations above/below the selected person. */
 export enum GenerationLimit {
   ALL,
@@ -146,6 +154,7 @@ export interface Config {
   placeCount: number;
   occupations: Occupations;
   titles: Titles;
+  dateLabels: DateLabels;
   generationsUp: GenerationLimit;
   generationsUpCount: number;
   generationsDown: GenerationLimit;
@@ -162,6 +171,7 @@ export const DEFALUT_CONFIG: Config = {
   placeCount: DEFAULT_PLACE_DISPLAY_COUNT,
   occupations: Occupations.HIDE,
   titles: Titles.HIDE,
+  dateLabels: DateLabels.WORDS,
   generationsUp: GenerationLimit.ALL,
   generationsUpCount: DEFAULT_GENERATION_LIMIT_COUNT,
   generationsDown: GenerationLimit.ALL,
@@ -206,6 +216,11 @@ const PLACE_ARG = new Map<string, PlaceDisplay>([
 const PLACE_ARG_INVERSE = new Map<PlaceDisplay, string>();
 PLACE_ARG.forEach((v, k) => PLACE_ARG_INVERSE.set(v, k));
 
+const DATE_LABELS_ARG = new Map<string, DateLabels>([
+  ['w', DateLabels.WORDS],
+  ['s', DateLabels.SYMBOLS],
+]);
+
 const OCCUPATIONS_ARG = new Map<string, Occupations>([
   ['h', Occupations.HIDE],
   ['s', Occupations.SHOW],
@@ -248,6 +263,8 @@ export function argsToConfig(args: ParsedQuery<unknown>): Config {
     occupations:
       OCCUPATIONS_ARG.get(getParam('o') ?? '') ?? DEFALUT_CONFIG.occupations,
     titles: TITLES_ARG.get(getParam('t') ?? '') ?? DEFALUT_CONFIG.titles,
+    dateLabels:
+      DATE_LABELS_ARG.get(getParam('dl') ?? '') ?? DEFALUT_CONFIG.dateLabels,
     generationsUp:
       generationsUp !== undefined
         ? GenerationLimit.LIMITED
@@ -299,6 +316,7 @@ export function configToArgs(config: Config): ParsedQuery {
     config.titles !== DEFALUT_CONFIG.titles
       ? (TITLES_ARG_INVERSE.get(config.titles) ?? null)
       : null;
+  result.dl = config.dateLabels === DateLabels.SYMBOLS ? 's' : null;
   result.gu =
     config.generationsUp === GenerationLimit.LIMITED
       ? String(config.generationsUpCount)
@@ -673,6 +691,49 @@ export function ConfigPanel(props: {
                   <FormattedMessage
                     id="config.places.FULL"
                     defaultMessage="full"
+                  />
+                }
+              />
+            </Stack>
+          </Radio.Group>
+        </div>
+
+        <div className="item" style={{padding: '0 15px 0 25px'}}>
+          <Text className="sub-header" size="xs" fw={700} tt="uppercase" mb={4}>
+            <FormattedMessage
+              id="config.dateLabels"
+              defaultMessage="Births, deaths, marriages"
+            />
+          </Text>
+          <Radio.Group
+            value={
+              props.config.dateLabels === DateLabels.SYMBOLS
+                ? 'symbols'
+                : 'words'
+            }
+            onChange={(val) =>
+              props.onChange({
+                dateLabels:
+                  val === 'symbols' ? DateLabels.SYMBOLS : DateLabels.WORDS,
+              })
+            }
+          >
+            <Stack gap={4}>
+              <Radio
+                value="words"
+                label={
+                  <FormattedMessage
+                    id="config.dateLabels.WORDS"
+                    defaultMessage="in words (Born 1940)"
+                  />
+                }
+              />
+              <Radio
+                value="symbols"
+                label={
+                  <FormattedMessage
+                    id="config.dateLabels.SYMBOLS"
+                    defaultMessage="symbols (* born, + died, ⚭ married)"
                   />
                 }
               />

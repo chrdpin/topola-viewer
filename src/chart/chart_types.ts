@@ -3,6 +3,7 @@ import {ColorTarget} from 'topola/toolkit';
 import {
   AllowedFont,
   ChartColors,
+  DateLabels,
   Ids,
   Occupations,
   PlaceDisplay,
@@ -40,6 +41,7 @@ export interface ChartProps {
   hideIds?: Ids;
   hideSex?: Sex;
   occupations?: Occupations;
+  dateLabels?: DateLabels;
   titles?: Titles;
   placeDisplay?: PlaceDisplay;
   placeCount?: number;
