@@ -330,8 +330,9 @@ const NUMBER_INPUT_STYLE = {
   padding: '6px 10px',
   fontSize: '11px',
   lineHeight: 1.2,
-  color: 'rgba(0, 0, 0, 0.87)',
-  border: '1px solid rgba(34, 36, 38, 0.15)',
+  color: 'var(--af-ink)',
+  backgroundColor: 'var(--mantine-color-body)',
+  border: '1px solid var(--mantine-color-default-border)',
   borderRadius: 4,
 } as const;
 
@@ -522,9 +523,9 @@ export function ConfigPanel(props: {
               padding: '6px 10px',
               fontSize: '13px',
               lineHeight: 1.2,
-              color: 'rgba(0, 0, 0, 0.87)',
-              backgroundColor: '#fff',
-              border: '1px solid rgba(34, 36, 38, 0.15)',
+              color: 'var(--af-ink)',
+              backgroundColor: 'var(--mantine-color-body)',
+              border: '1px solid var(--mantine-color-default-border)',
               borderRadius: 4,
             }}
             onChange={(e) => {

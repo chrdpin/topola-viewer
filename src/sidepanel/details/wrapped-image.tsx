@@ -41,7 +41,7 @@ export function WrappedImage(props: Props) {
           style={{
             fontSize: '14px',
             lineHeight: 1.2857,
-            color: 'rgba(0, 0, 0, 0.85)',
+            color: 'var(--af-ink)',
             wordBreak: 'break-all',
           }}
         >
@@ -155,7 +155,7 @@ export function WrappedImage(props: Props) {
           <div
             style={{
               backgroundColor: '#e8e8e8',
-              color: 'rgba(0, 0, 0, 0.6)',
+              color: 'var(--af-muted)',
               fontWeight: 700,
               fontSize: '12px',
               padding: '7px 14px',

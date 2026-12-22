@@ -22,7 +22,7 @@ export function AdditionalFiles({files}: Props) {
           icon={
             <IconPointFilled
               size={12}
-              style={{color: 'rgba(0, 0, 0, 0.87)', verticalAlign: 'middle'}}
+              style={{color: 'var(--af-ink)', verticalAlign: 'middle'}}
             />
           }
         >
@@ -34,7 +34,7 @@ export function AdditionalFiles({files}: Props) {
           {file.titl && (
             <Text
               size="sm"
-              style={{color: 'rgba(0, 0, 0, 0.7)', lineHeight: 1.35}}
+              style={{color: 'var(--af-muted)', lineHeight: 1.35}}
             >
               {file.titl}
             </Text>

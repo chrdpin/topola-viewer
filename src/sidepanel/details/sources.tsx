@@ -22,14 +22,14 @@ export function Sources({sources}: Props) {
           icon={
             <IconPointFilled
               size={12}
-              style={{color: 'rgba(0, 0, 0, 0.87)', verticalAlign: 'middle'}}
+              style={{color: 'var(--af-ink)', verticalAlign: 'middle'}}
             />
           }
         >
           <Text
             size="sm"
             fw={700}
-            style={{color: 'rgba(0, 0, 0, 0.87)', lineHeight: 1.2857}}
+            style={{color: 'var(--af-ink)', lineHeight: 1.2857}}
           >
             <LinkifyNewTab>
               {[source.author, source.title, source.publicationInfo]
@@ -37,10 +37,7 @@ export function Sources({sources}: Props) {
                 .join(', ')}
             </LinkifyNewTab>
           </Text>
-          <Text
-            size="sm"
-            style={{color: 'rgba(0, 0, 0, 0.7)', lineHeight: 1.35}}
-          >
+          <Text size="sm" style={{color: 'var(--af-muted)', lineHeight: 1.35}}>
             <LinkifyNewTab>{source.page}</LinkifyNewTab>
             {source.date && ` [${formatDateOrRange(source.date, intl)}]`}
           </Text>

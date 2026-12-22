@@ -1,0 +1,54 @@
+# Regenerates the reference screenshots of the visual tests on the CI
+# machine, where they are compared, and commits them to the branch.
+# Runs on a push to a branch other than master whose last commit message
+# contains [maj-captures]. Pushes made here don't start other workflows, so
+# push another commit afterwards to run the normal tests.
+
+name: Mise à jour des captures de référence
+
+on:
+  push:
+    branches-ignore: [ master ]
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    if: contains(github.event.head_commit.message, '[maj-captures]')
+    runs-on: ubuntu-24.04
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7
+
+    - name: Use Node.js
+      uses: actions/setup-node@v6
+      with:
+        node-version: 24.x
+        cache: 'npm'
+
+    - run: npm ci
+    - run: npm run build
+
+    - name: Install Playwright
+      run: |
+        npx playwright install-deps chromium
+        npx playwright install chromium
+
+    - name: Update the reference screenshots
+      env:
+        CI: true
+      run: npm run test:visual:update
+
+    - name: Commit the new screenshots
+      run: |
+        git config user.name "github-actions[bot]"
+        git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+        git add tests
+        if git diff --cached --quiet; then
+          echo "Les captures sont déjà à jour."
+        else
+          git commit -m "Captures de référence des tests visuels mises à jour"
+          git push
+        fi

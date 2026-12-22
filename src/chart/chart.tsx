@@ -70,6 +70,7 @@ export function Chart(props: ChartProps) {
         props.data !== prevProps.data ||
         props.chartType !== prevProps.chartType ||
         props.colors !== prevProps.colors ||
+        props.look !== prevProps.look ||
         props.colorTarget !== prevProps.colorTarget ||
         props.fontFamily !== prevProps.fontFamily ||
         props.hideIds !== prevProps.hideIds ||

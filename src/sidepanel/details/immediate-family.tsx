@@ -123,7 +123,7 @@ export function ImmediateFamily(props: Props) {
             style={{
               fontSize: '15px',
               lineHeight: 1.2857,
-              color: 'rgba(0, 0, 0, 0.87)',
+              color: 'var(--af-ink)',
             }}
           >
             <FormattedMessage

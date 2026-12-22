@@ -11,7 +11,6 @@ import {
 import {ChartType} from '../chart/chart_types';
 import {ErrorMessage, ErrorPopup} from '../components/error_display';
 import {ProgressPill} from '../components/progress_pill';
-import {V4Banner} from '../components/v4_banner';
 import {DataSourceEnum} from '../datasource/data_source';
 import {DonatsoChart} from '../donatso-chart';
 import {FullTreeChart} from '../full-tree-chart';
@@ -23,6 +22,7 @@ import {GoogleAuthModal} from '../menu/google_auth_modal';
 import {TopBar} from '../menu/top_bar';
 import {getGenerationsDown, getGenerationsUp} from '../sidepanel/config/config';
 import {SidePanel} from '../sidepanel/side-panel';
+import {useChartLook} from '../theme/app_theme';
 import {analyticsEvent} from '../util/analytics';
 import {IndiInfo} from '../util/gedcom_util';
 
@@ -43,6 +43,7 @@ export function ViewPage() {
   // Incremented to expand all the branches collapsed in the chart.
   const [expandAllRequest, setExpandAllRequest] = useState(0);
   const intl = useIntl();
+  const chartLook = useChartLook();
 
   const {
     chartType,
@@ -151,6 +152,7 @@ export function ViewPage() {
           selection={selection}
           onSelection={onSelection}
           colors={config.color}
+          look={chartLook}
           colorTarget={config.colorTarget}
           fontFamily={config.fontFamily}
           hideIds={config.id}
@@ -180,6 +182,7 @@ export function ViewPage() {
         onDetailSelection={onDetailSelection}
         freezeAnimation={freezeAnimation}
         colors={config.color}
+        look={chartLook}
         colorTarget={config.colorTarget}
         fontFamily={config.fontFamily}
         hideIds={config.id}
@@ -276,7 +279,6 @@ export function ViewPage() {
         onGoogleSignOut={onGoogleSignOut}
         onGoogleTokenAcquired={() => setHasGoogleToken(true)}
       />
-      <V4Banner standalone={standalone} />
       {renderMainArea()}
       {showAuthModal && failedFileId && (
         <GoogleAuthModal

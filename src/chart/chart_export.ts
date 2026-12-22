@@ -374,7 +374,7 @@ function drawImageOnCanvas(image: HTMLImageElement) {
   // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
   const ctx = canvas.getContext('2d')!;
   const oldFill = ctx.fillStyle;
-  ctx.fillStyle = 'white';
+  ctx.fillStyle = exportBackground();
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = oldFill;
 
@@ -471,7 +471,21 @@ function getStrippedSvg(forPdf = false) {
 }
 
 /**
- * Returns the cloned chart SVG with a white background and all images (and, for
+ * Background of exported charts: the one of the chart area, which follows the
+ * chosen look (dark boxes need a dark background).
+ */
+function exportBackground(): string {
+  if (typeof document === 'undefined') {
+    return 'white';
+  }
+  const value = getComputedStyle(document.documentElement)
+    .getPropertyValue('--af-chart-bg')
+    .trim();
+  return value || 'white';
+}
+
+/**
+ * Returns the cloned chart SVG with the chart's background and all images (and, for
  * non-PDF exports, active web fonts) inlined as data URLs, together with the
  * chart's true (unscaled) width and height in pixels.
  *
@@ -498,7 +512,7 @@ async function getSvgWithInlinedImages(forPdf = false): Promise<{
   rect.setAttribute('y', '0');
   rect.setAttribute('width', '100%');
   rect.setAttribute('height', '100%');
-  rect.setAttribute('fill', 'white');
+  rect.setAttribute('fill', exportBackground());
   svg.prepend(rect);
 
   if (forPdf) {

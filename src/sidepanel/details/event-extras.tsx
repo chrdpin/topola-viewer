@@ -83,7 +83,7 @@ export function EventExtras(props: Props) {
     borderRadius: '500em',
     boxShadow: isActive ? 'none' : '0em 0em 0em 0.1em rgba(0, 0, 0, 0.1) inset',
     backgroundColor: isActive ? '#1b1c1d' : 'transparent',
-    color: isActive ? '#ffffff' : 'rgba(0, 0, 0, 0.87)',
+    color: isActive ? '#ffffff' : 'var(--af-ink)',
     border: 'none',
   });
 

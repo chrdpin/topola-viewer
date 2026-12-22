@@ -82,7 +82,7 @@ export function SourceHead(gedcom: GedcomData) {
         fw={700}
         tt="uppercase"
         mb={6}
-        style={{color: 'rgba(0, 0, 0, 0.87)', lineHeight: 1.2}}
+        style={{color: 'var(--af-ink)', lineHeight: 1.2}}
       >
         <FormattedMessage id="head.source" defaultMessage="Data source" />
       </Text>
@@ -94,7 +94,7 @@ export function SourceHead(gedcom: GedcomData) {
             width: 20,
             textAlign: 'center',
             marginRight: 4,
-            color: 'rgba(0, 0, 0, 0.87)',
+            color: 'var(--af-ink)',
           },
         }}
       >
@@ -138,7 +138,7 @@ export function SourceHead(gedcom: GedcomData) {
           </List.Item>
         )}
       </List>
-      <Divider my={14} color="rgba(34, 36, 38, 0.15)" />
+      <Divider my={14} color="var(--mantine-color-default-border)" />
     </div>
   );
 }
