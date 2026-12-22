@@ -111,11 +111,6 @@ export function TreeLibrary() {
     };
   }
 
-  // Nothing to show before the first tree: the "Open file" menu imports it.
-  if (!trees?.length && !error) {
-    return null;
-  }
-
   return (
     <div className="tree-library" data-testid="tree-library">
       <Group justify="space-between" mb="xs">
@@ -138,6 +133,17 @@ export function TreeLibrary() {
         </Text>
       ) : null}
 
+      {trees && !trees.length && !error ? (
+        <Text size="sm" c="dimmed" className="tree-library-empty">
+          <FormattedMessage
+            id="library.empty"
+            defaultMessage={
+              'No saved tree yet. Import a GEDCOM file (.ged or .gdz):' +
+              ' it will stay on this device.'
+            }
+          />
+        </Text>
+      ) : null}
       <Stack gap={6} mb="md">
         {trees?.map((tree) => (
           <Group

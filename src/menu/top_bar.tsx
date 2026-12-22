@@ -16,12 +16,14 @@ import queryString from 'query-string';
 import {FormattedMessage} from 'react-intl';
 import {Link, useLocation, useNavigate} from 'react-router';
 import {ModelData} from 'topola/model';
+import {Logo} from '../components/logo';
 import {isGoogleDriveConfigured} from '../datasource/google_drive_service';
 import {IndiInfo} from '../util/gedcom_util';
 import {buildSearchWithPreservedLang} from '../util/locale';
 import {Media} from '../util/media';
 import {getUrlForArgs} from '../util/url_args';
 import {isOnWikitreeDomain} from '../util/wikitree_util';
+import {AppearanceMenu} from './appearance_menu';
 import {GoogleDriveMenu} from './google_drive_menu';
 import {MenuItem, MenuType} from './menu_item';
 import {SearchBar} from './search';
@@ -284,7 +286,12 @@ export function TopBar(props: Props) {
   }
 
   function title() {
-    return <span className="topbar-title">Topola Genealogy</span>;
+    return (
+      <span className="topbar-title">
+        <Logo />
+        Arbre familial
+      </span>
+    );
   }
 
   function googleDriveDisconnectMenu(screenSize: ScreenSize) {
@@ -415,18 +422,6 @@ export function TopBar(props: Props) {
             {chartMenus(ScreenSize.SMALL)}
             {googleDriveDisconnectMenu(ScreenSize.SMALL)}
             {wikiTreeLoginMenu(ScreenSize.SMALL)}
-
-            <Menu.Item
-              component="a"
-              href="https://github.com/PeWu/topola-viewer"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <FormattedMessage
-                id="menu.github"
-                defaultMessage="GitHub project"
-              />
-            </Menu.Item>
           </Menu.Dropdown>
         </Menu>
         <div className="topbar--title">
@@ -441,6 +436,14 @@ export function TopBar(props: Props) {
             hideShortcutHint={true}
           />
         )}
+        <div
+          style={{
+            // The search box already takes the free space when shown.
+            marginLeft: props.showingChart && props.data ? 0 : 'auto',
+          }}
+        >
+          <AppearanceMenu />
+        </div>
       </>
     );
   }
@@ -460,17 +463,7 @@ export function TopBar(props: Props) {
         >
           {googleDriveDisconnectMenu(ScreenSize.LARGE)}
           {wikiTreeLoginMenu(ScreenSize.LARGE)}
-          <a
-            className="topbar-item"
-            href="https://github.com/PeWu/topola-viewer"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <FormattedMessage
-              id="menu.github"
-              defaultMessage="GitHub project"
-            />
-          </a>
+          <AppearanceMenu />
         </div>
       </>
     );

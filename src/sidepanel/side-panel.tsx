@@ -71,9 +71,9 @@ export function SidePanel({
         aria-label={expanded ? 'Collapse sidebar' : 'Expand sidebar'}
       >
         {expanded ? (
-          <IconArrowRight size={20} stroke={2.5} color="rgba(0, 0, 0, 0.6)" />
+          <IconArrowRight size={20} stroke={2.5} color="var(--af-muted)" />
         ) : (
-          <IconArrowLeft size={20} stroke={2.5} color="rgba(0, 0, 0, 0.6)" />
+          <IconArrowLeft size={20} stroke={2.5} color="var(--af-muted)" />
         )}
       </button>
     </div>

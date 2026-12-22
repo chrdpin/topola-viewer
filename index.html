@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
   <head>
     <!-- GOOGLE_ANALYTICS_START -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-32GXR2WF6S"></script>
@@ -18,7 +18,20 @@
     <meta name="theme-color" content="#ffffff">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Arbre">
-    <title>Topola Genealogy Viewer</title>
+    <title>Arbre familial</title>
+    <script>
+      // Applies the chosen look before the first paint, to avoid a flash.
+      try {
+        var root = document.documentElement;
+        var style = localStorage.getItem('arbre-style');
+        root.dataset.style = style === 'chaleureux' ? 'chaleureux' : 'moderne';
+        var mode = localStorage.getItem('arbre-mode');
+        if (mode !== 'light' && mode !== 'dark') {
+          mode = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        root.setAttribute('data-mantine-color-scheme', mode);
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <noscript>

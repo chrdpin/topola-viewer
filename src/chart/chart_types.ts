@@ -9,6 +9,7 @@ import {
   Sex,
   Titles,
 } from '../sidepanel/config/config';
+import {ChartLook} from '../theme/chart_look';
 import {IndiInfo} from '../util/gedcom_util';
 
 export type {IndiInfo};
@@ -32,6 +33,8 @@ export interface ChartProps {
   onDetailSelection: (indiInfo: IndiInfo) => void;
   freezeAnimation?: boolean;
   colors?: ChartColors;
+  /** Colours of the current look (style and light or dark mode). */
+  look?: ChartLook;
   colorTarget?: ColorTarget;
   fontFamily?: AllowedFont;
   hideIds?: Ids;

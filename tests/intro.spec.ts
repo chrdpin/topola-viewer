@@ -7,8 +7,14 @@ test.describe('Intro page', () => {
     await page.goto('/');
   });
 
-  test('displays intro text', async ({page}) => {
-    await expect(page.getByText('Examples')).toBeVisible();
+  test('displays the app name and the tree library', async ({page}) => {
+    await expect(
+      page.getByRole('heading', {name: 'Arbre familial'}),
+    ).toBeVisible();
+    await expect(page.getByTestId('tree-library')).toBeVisible();
+    await expect(
+      page.getByText('No saved tree yet.', {exact: false}),
+    ).toBeVisible();
   });
 
   test('displays menu', async ({page}) => {
@@ -16,19 +22,21 @@ test.describe('Intro page', () => {
     await expect(page.getByText('Load from URL', {exact: true})).toBeVisible();
   });
 
-  test('displays dismissible v4 banner that persists dismissal', async ({
-    page,
-  }) => {
-    const banner = page.getByTestId('v4-banner');
-    await expect(banner).toBeVisible();
-    await expect(
-      banner.getByRole('link', {name: /previous version \(v3\)/i}),
-    ).toHaveAttribute('href', /\/v3\/$/);
+  test('changes and remembers the look', async ({page}) => {
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('data-style', 'moderne');
+    await expect(html).toHaveAttribute('data-mantine-color-scheme', 'light');
 
-    await banner.getByRole('button', {name: 'Dismiss banner'}).click();
-    await expect(banner).toBeHidden();
+    await page.getByRole('button', {name: 'Appearance'}).click();
+    await page.getByRole('menuitem', {name: 'Warm'}).click();
+    await expect(html).toHaveAttribute('data-style', 'chaleureux');
+
+    await page.getByRole('button', {name: 'Appearance'}).click();
+    await page.getByRole('menuitem', {name: 'Dark'}).click();
+    await expect(html).toHaveAttribute('data-mantine-color-scheme', 'dark');
 
     await page.reload();
-    await expect(banner).toBeHidden();
+    await expect(html).toHaveAttribute('data-style', 'chaleureux');
+    await expect(html).toHaveAttribute('data-mantine-color-scheme', 'dark');
   });
 });

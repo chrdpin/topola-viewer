@@ -52,7 +52,7 @@ function dataDetails(entry: GedcomEntry) {
         size="xs"
         fw={700}
         tt="uppercase"
-        style={{color: 'rgba(0, 0, 0, 0.87)', lineHeight: 1.2}}
+        style={{color: 'var(--af-ink)', lineHeight: 1.2}}
       >
         <TranslatedTag tag={entry.tag} />
       </Text>
@@ -83,7 +83,7 @@ function attributeDetails(entry: GedcomEntry) {
           size="xs"
           fw={700}
           tt="uppercase"
-          style={{color: 'rgba(0, 0, 0, 0.87)', lineHeight: 1.2}}
+          style={{color: 'var(--af-ink)', lineHeight: 1.2}}
         >
           <TranslatedTag tag={entry.tag} />
         </Text>
@@ -100,7 +100,7 @@ function attributeDetails(entry: GedcomEntry) {
           size="xs"
           fw={700}
           tt="uppercase"
-          style={{color: 'rgba(0, 0, 0, 0.87)', lineHeight: 1.2}}
+          style={{color: 'var(--af-ink)', lineHeight: 1.2}}
         >
           <TranslatedTag tag={entry.tag} />
         </Text>
@@ -159,7 +159,7 @@ function sourceDetails(
           style={{
             fontSize: '15px',
             lineHeight: 1.2857,
-            color: 'rgba(0, 0, 0, 0.87)',
+            color: 'var(--af-ink)',
           }}
         >
           <TranslatedTag tag="SOUR" />
@@ -205,7 +205,7 @@ function fileDetails(
           style={{
             fontSize: '15px',
             lineHeight: 1.2857,
-            color: 'rgba(0, 0, 0, 0.87)',
+            color: 'var(--af-ink)',
           }}
         >
           <TranslatedTag tag="OBJE" />
@@ -277,7 +277,7 @@ function nameDetails(entry: GedcomEntry) {
         style={{
           fontSize: '24px',
           lineHeight: 1.2857,
-          color: 'rgba(0, 0, 0, 0.87)',
+          color: 'var(--af-ink)',
         }}
       >
         {fullName ? (
@@ -291,7 +291,7 @@ function nameDetails(entry: GedcomEntry) {
           style={{
             fontSize: '14px',
             lineHeight: 1,
-            color: 'rgba(0, 0, 0, 0.6)',
+            color: 'var(--af-muted)',
             margin: '7px 0 0',
           }}
         >
@@ -388,7 +388,7 @@ function getSectionForId(indi: string): React.ReactNode {
           size="xs"
           fw={700}
           tt="uppercase"
-          style={{color: 'rgba(0, 0, 0, 0.87)', lineHeight: 1.2}}
+          style={{color: 'var(--af-ink)', lineHeight: 1.2}}
         >
           <FormattedMessage id="config.ids" defaultMessage="Identification" />
         </Text>

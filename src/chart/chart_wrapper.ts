@@ -51,6 +51,7 @@ import {
   Sex,
   Titles,
 } from '../sidepanel/config/config';
+import {ChartLook, chartLookCss} from '../theme/chart_look';
 import {ChartProps, ChartType} from './chart_types';
 import {createTransitConfig, TransitLabels, TransitTheme} from './transit_look';
 
@@ -224,16 +225,31 @@ function calculateScaleExtent(
 export function buildSchemes(
   colors: ChartColors | undefined,
   graph: ModelGraph,
+  look?: ChartLook,
 ): StyleScheme[] {
   switch (colors) {
     case ChartColors.NO_COLOR:
       return [quayScheme(graph)];
     case ChartColors.COLOR_BY_SEX:
-      return [sexScheme(graph), quayScheme(graph)];
+      return [sexScheme(graph, look?.sexPalette), quayScheme(graph)];
     case ChartColors.COLOR_BY_GENERATION:
     default:
-      return [generationScheme(), quayScheme(graph)];
+      return [generationScheme(look?.generationPalette), quayScheme(graph)];
   }
+}
+
+/** Theme fields of Topola's boxes and links for the current look. */
+export function lookTheme(look: ChartLook | undefined) {
+  if (!look) {
+    return {};
+  }
+  return {
+    boxFill: look.boxFill,
+    boxStroke: look.boxStroke,
+    textColor: look.textColor,
+    underlayFill: look.background,
+    linkColor: look.linkColor,
+  };
 }
 
 export class ChartWrapper {
@@ -404,7 +420,7 @@ export class ChartWrapper {
       props.fontFamily ?? DEFAULT_FONT_FAMILY,
     );
     const colorTarget = props.colorTarget ?? 'background';
-    const schemes = buildSchemes(props.colors, graph);
+    const schemes = buildSchemes(props.colors, graph, props.look);
 
     if (props.chartType === ChartType.Fancy) {
       const fancy = createFancyConfig({
@@ -478,7 +494,9 @@ export class ChartWrapper {
         fontFamily,
         colorTarget,
         generationSpacing: 34,
+        ...lookTheme(props.look),
       },
+      overrideCss: props.look ? chartLookCss('{scope}', props.look) : undefined,
       onPersonClick: this.handlePersonClick,
       onExpanderClick: this.handleExpanderClick,
       onLayout: this.handleLayout,

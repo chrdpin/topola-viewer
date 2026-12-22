@@ -94,9 +94,9 @@ test.describe('Language URL parameter (lang)', () => {
     await expect(page.getByRole('button', {name: 'Drukuj'})).toBeVisible();
 
     // 3. Clicking the title navigates to Intro page while preserving lang=pl.
-    await page.getByRole('link', {name: 'Topola Genealogy'}).click();
+    await page.getByRole('link', {name: 'Arbre familial'}).click();
     await expect(page).toHaveURL(/#\/\?lang=pl$/);
-    await expect(page.getByText('Przykłady')).toBeVisible();
+    await expect(page.getByTestId('tree-library')).toBeVisible();
     await expect(page.getByText('Otwórz plik', {exact: true})).toBeVisible();
   });
 });

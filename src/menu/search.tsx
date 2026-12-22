@@ -108,7 +108,7 @@ export const SearchBar = React.memo(function SearchBar(props: Props) {
               }
             }}
             rightSection={
-              <IconSearch size={16} stroke={2} color="rgba(0, 0, 0, 0.5)" />
+              <IconSearch size={16} stroke={2} color="var(--af-muted)" />
             }
             rightSectionPointerEvents="none"
             aria-keyshortcuts="/"
@@ -131,7 +131,7 @@ export const SearchBar = React.memo(function SearchBar(props: Props) {
                       padding: '10px 14px',
                       borderBottom:
                         index < props.results.length - 1
-                          ? '1px solid rgba(34, 36, 38, 0.1)'
+                          ? '1px solid var(--mantine-color-default-border)'
                           : 'none',
                       borderRadius: 0,
                     }}
@@ -140,7 +140,7 @@ export const SearchBar = React.memo(function SearchBar(props: Props) {
                       style={{
                         fontWeight: 700,
                         fontSize: '14px',
-                        color: 'rgba(0, 0, 0, 0.87)',
+                        color: 'var(--af-ink)',
                       }}
                     >
                       {getNameLine(result)}
@@ -148,7 +148,7 @@ export const SearchBar = React.memo(function SearchBar(props: Props) {
                     <div
                       style={{
                         fontSize: '13px',
-                        color: 'rgba(0, 0, 0, 0.4)',
+                        color: 'var(--af-muted)',
                         marginTop: 2,
                       }}
                     >

@@ -19,7 +19,7 @@ import {
 } from 'topola/model';
 import {createDetailedNodePlugin} from 'topola/presets';
 import {ColorTarget} from 'topola/toolkit';
-import {buildSchemes} from './chart/chart_wrapper';
+import {buildSchemes, lookTheme} from './chart/chart_wrapper';
 import {
   FAMILY_SIZE,
   FullTreeLayout,
@@ -48,6 +48,7 @@ import {
   ensureChartFontLoaded,
   getFontFamilyStack,
 } from './sidepanel/config/config';
+import {ChartLook, chartLookCss} from './theme/chart_look';
 import {IndiInfo} from './util/gedcom_util';
 
 /**
@@ -69,6 +70,7 @@ export interface FullTreeChartProps {
   onFirstRender?: () => void;
   // Settings of the side panel, used by the hourglass look.
   colors?: ChartColors;
+  look?: ChartLook;
   colorTarget?: ColorTarget;
   fontFamily?: AllowedFont;
   hideIds?: Ids;
@@ -127,6 +129,7 @@ function topolaCss(
   plugin: NodePlugin<CoreTheme>,
   theme: CoreTheme,
   schemes: readonly StyleScheme[],
+  look?: ChartLook,
 ): string {
   const scope = `.${SCOPE_CLASS}`;
   return [
@@ -136,6 +139,7 @@ function topolaCss(
     `${scope} .person-region { cursor: pointer; }`,
     plugin.getCss?.(scope, theme, schemes) || '',
     ...schemes.map((s) => s.getCss?.(scope) || ''),
+    look ? chartLookCss(scope, look) : '',
   ].join('\n');
 }
 
@@ -194,8 +198,13 @@ export function FullTreeChart(props: FullTreeChartProps) {
     font,
   ]);
   const schemes = useMemo(
-    () => buildSchemes(props.colors, createModelGraph(props.data)),
-    [props.colors, props.data],
+    () => buildSchemes(props.colors, createModelGraph(props.data), props.look),
+    [props.colors, props.data, props.look],
+  );
+  // Colours only change the stylesheet, not the layout.
+  const cssTheme = useMemo(
+    () => ({...topola.theme, ...lookTheme(props.look)}) as CoreTheme,
+    [topola.theme, props.look],
   );
 
   // Compute the layout of the chosen look.
@@ -337,7 +346,12 @@ export function FullTreeChart(props: FullTreeChartProps) {
     }
     const doc = root.ownerDocument;
     const styleEl = doc.createElementNS(SVG_NS, 'style');
-    styleEl.textContent = topolaCss(topola.plugin, topola.theme, schemes);
+    styleEl.textContent = topolaCss(
+      topola.plugin,
+      cssTheme,
+      schemes,
+      props.look,
+    );
     root.appendChild(styleEl);
 
     const viewState: ViewState = {startIndi: props.selection.id};
@@ -397,7 +411,7 @@ export function FullTreeChart(props: FullTreeChartProps) {
         {...node, generation},
         {
           direction: 'down',
-          theme: topola.theme,
+          theme: cssTheme,
           instanceId: 'fulltree',
           helpers: {
             move: (element, attributes) => {
@@ -413,7 +427,15 @@ export function FullTreeChart(props: FullTreeChartProps) {
         },
       );
     }
-  }, [topolaLayout, useTopola, topola, schemes, props.selection.id]);
+  }, [
+    topolaLayout,
+    useTopola,
+    topola,
+    cssTheme,
+    schemes,
+    props.look,
+    props.selection.id,
+  ]);
 
   function onStyleChange(value: string) {
     const newStyle: FullTreeStyle =

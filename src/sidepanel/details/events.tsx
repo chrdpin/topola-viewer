@@ -117,7 +117,7 @@ function EventHeader(props: {event: EventData}) {
         style={{
           fontSize: '15px',
           lineHeight: 1.2857,
-          color: 'rgba(0, 0, 0, 0.87)',
+          color: 'var(--af-ink)',
         }}
       >
         <TranslatedTag tag={getEventTitle(props.event)} />
@@ -130,7 +130,7 @@ function EventHeader(props: {event: EventData}) {
           style={{
             fontSize: '12px',
             lineHeight: 1.2,
-            color: 'rgba(0, 0, 0, 0.87)',
+            color: 'var(--af-ink)',
             textAlign: 'right',
           }}
         >
@@ -338,7 +338,7 @@ function Event(props: {event: EventData}) {
             style={{
               fontSize: '14px',
               lineHeight: 1,
-              color: 'rgba(0, 0, 0, 0.6)',
+              color: 'var(--af-muted)',
               margin: '0 0 7px 0',
             }}
           >
@@ -353,7 +353,7 @@ function Event(props: {event: EventData}) {
             style={{
               fontSize: '14px',
               lineHeight: 1.4285,
-              color: 'rgba(0, 0, 0, 0.87)',
+              color: 'var(--af-ink)',
             }}
           >
             {props.event.place}
