@@ -9,8 +9,11 @@ import {
   handleWikiTreeRedirect,
   WIKITREE_REDIRECT_KEYS,
 } from './datasource/wikitree';
+import {useImportFiles} from './menu/upload_menu';
 import {IntroPage} from './pages/intro_page';
+import {ReceivePage} from './pages/receive_page';
 import {ViewPage} from './pages/view_page';
+import {useLaunchFiles} from './util/launch_files';
 import {buildSearchWithPreservedLang} from './util/locale';
 import {getStaticUrl} from './util/url_args';
 
@@ -22,6 +25,8 @@ const staticUrl = getStaticUrl();
  */
 export function App() {
   const location = useLocation();
+  const importFiles = useImportFiles();
+  useLaunchFiles((files) => void importFiles(files));
 
   // Synchronously parse and evaluate redirect query parameters from both external window and router searches.
   const redirectTarget = useMemo(() => {
@@ -123,6 +128,7 @@ export function App() {
   ) : (
     <Routes>
       <Route path="/" element={<IntroPage />} />
+      <Route path="/recevoir" element={<ReceivePage />} />
       <Route
         path="*"
         element={

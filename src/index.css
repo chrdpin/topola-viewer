@@ -863,3 +863,33 @@ div.zoom {
   stroke: var(--af-selected);
   stroke-width: 3px;
 }
+
+/* Photos and documents added in the app (side panel). */
+.person-media .content {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.person-media-thumb {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: var(--af-radius);
+  border: 1px solid var(--af-line);
+  flex: none;
+}
+
+.person-media-doc {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--af-muted);
+}
+
+.receive-page {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}

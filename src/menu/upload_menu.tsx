@@ -5,7 +5,7 @@ import {SyntheticEvent} from 'react';
 import {FormattedMessage} from 'react-intl';
 import {useLocation, useNavigate} from 'react-router';
 import {storeGedcom} from '../datasource/gedcom_store';
-import {loadFile} from '../datasource/load_data';
+import {loadFile, revokeObjectUrls} from '../datasource/load_data';
 import {addTree, libraryHash} from '../datasource/tree_library';
 import {analyticsEvent} from '../util/analytics';
 import {fileFingerprint} from '../util/file_fingerprint';
@@ -35,8 +35,7 @@ export const UPLOAD_ACCEPT = isMobileDevice
  * tree in the library of the device and shows it.
  */
 export function useUploadHandler() {
-  const navigate = useNavigate();
-  const location = useLocation();
+  const importFiles = useImportFiles();
 
   return async function handleUpload(event: SyntheticEvent<HTMLInputElement>) {
     const files = (event.target as HTMLInputElement).files;
@@ -48,6 +47,26 @@ export function useUploadHandler() {
     analyticsEvent('upload_files_selected', {
       event_value: files.length,
     });
+    await importFiles(filesArray);
+  };
+}
+
+/**
+ * Returns a function that opens files (a GEDCOM or .gdz file, possibly with
+ * images), saves the tree in the library of the device and shows it. Used
+ * by the file inputs and for files received from other apps.
+ */
+export function useImportFiles() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  return async function importFiles(
+    filesArray: File[],
+    options?: {replace?: boolean},
+  ) {
+    if (!filesArray.length) {
+      return;
+    }
 
     const gedcomFile =
       filesArray.length === 1
@@ -57,11 +76,12 @@ export function useUploadHandler() {
     const {gedcom, images} = await loadFile(gedcomFile);
 
     // Convert uploaded images to object URLs.
-    filesArray
-      .filter((file) => file.name !== gedcomFile.name && isImageFile(file.name))
-      .forEach((file) =>
-        images.set(file.name.toLowerCase(), URL.createObjectURL(file)),
-      );
+    const separateImages = filesArray.filter(
+      (file) => file.name !== gedcomFile.name && isImageFile(file.name),
+    );
+    separateImages.forEach((file) =>
+      images.set(file.name.toLowerCase(), URL.createObjectURL(file)),
+    );
 
     // Fingerprint the file for cache keying. A content sample + metadata is
     // fast (~1ms vs ~500ms for md5 over the full 10MB file) and collision-
@@ -70,26 +90,34 @@ export function useUploadHandler() {
     const hash = fileFingerprint(gedcomFile, gedcom, imageFileNames);
 
     // Save the tree in the library of the device, unless it comes with
-    // separate image files, which the library does not keep.
+    // separate image files, which the library does not keep (the images of
+    // a .gdz file are inside it, so it is kept whole).
     let key = hash;
-    if (!images.size) {
+    let inLibrary = false;
+    if (!separateImages.length) {
       try {
         const tree = await addTree(gedcomFile, gedcomFile.name, hash);
         key = libraryHash(tree);
+        inLibrary = true;
       } catch (e) {
         console.warn('Could not save the tree in the library', e);
       }
     }
 
-    // Keep GEDCOM in memory instead of history.pushState — browsers cap
-    // history state at 640KB (Firefox) or 512KB (Safari), well under the
-    // typical 10MB+ GEDCOM file size.
-    storeGedcom(key, gedcom, images);
+    if (inLibrary) {
+      // The view reads it from the library, with the photos added in the app.
+      revokeObjectUrls(images);
+    } else {
+      // Keep GEDCOM in memory instead of history.pushState — browsers cap
+      // history state at 640KB (Firefox) or 512KB (Safari), well under the
+      // typical 10MB+ GEDCOM file size.
+      storeGedcom(key, gedcom, images);
+    }
 
     // Use history.replace() when reuploading the same file and history.push() when loading
     // a new file.
     const search = queryString.parse(location.search);
-    const replace = search.file === key;
+    const replace = options?.replace || search.file === key;
 
     navigate(
       {

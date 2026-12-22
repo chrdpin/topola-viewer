@@ -11,6 +11,7 @@ import {
 } from '../util/gedcom_util';
 import {DataSource, DataSourceEnum, SourceSelection} from './data_source';
 import {getStoredGedcom, storeGedcom} from './gedcom_store';
+import {injectMedia, listMedia, mediaPath} from './person_media';
 import {getTree, treeIdFromHash} from './tree_library';
 
 /**
@@ -204,6 +205,27 @@ export async function loadFromUrl(
   return loadAndPrepareFile(await response.blob(), url, onProgress);
 }
 
+/**
+ * Adds the photos and documents added in the app to a tree of the library:
+ * OBJE records in the GEDCOM and blob URLs in the image map.
+ */
+async function withAddedMedia(
+  loaded: {gedcom: string; images: Map<string, string>},
+  treeId: string,
+): Promise<{gedcom: string; images: Map<string, string>}> {
+  const media = await listMedia(treeId).catch(() => []);
+  if (!media.length) {
+    return loaded;
+  }
+  for (const item of media) {
+    loaded.images.set(
+      mediaPath(item).toLowerCase(),
+      URL.createObjectURL(item.blob),
+    );
+  }
+  return {gedcom: injectMedia(loaded.gedcom, media), images: loaded.images};
+}
+
 /** Loads GEDCOM data from the cache or the in-memory store by its hash. */
 export async function loadGedcom(
   hash: string,
@@ -231,7 +253,7 @@ export async function loadGedcom(
       ? await getTree(treeId).catch(() => undefined)
       : undefined;
     if (tree) {
-      stored = await loadFile(tree.file);
+      stored = await withAddedMedia(await loadFile(tree.file), tree.id);
       storeGedcom(hash, stored.gedcom, stored.images);
     }
   }

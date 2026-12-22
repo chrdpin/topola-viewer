@@ -207,5 +207,12 @@
   "transit.zone": "Zone {zone}",
   "transit.person": "Personne",
   "transit.marriage": "Mariage",
-  "transit.other_marriage": "Autre mariage de la même personne"
+  "transit.other_marriage": "Autre mariage de la même personne",
+  "media.add": "Ajouter une photo ou un document",
+  "media.delete": "Retirer",
+  "media.delete_confirm": "Retirer {name} de cette personne ? Le fichier d'origine reste sur votre ordinateur ou votre téléphone.",
+  "menu.share": "Partager",
+  "menu.share_tree": "Partager l'arbre",
+  "library.share": "Partager (avec ses photos)",
+  "receive.opening": "Ouverture de l'arbre reçu…"
 }
