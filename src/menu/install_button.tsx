@@ -25,7 +25,14 @@ export function InstallButton(props: {compact?: boolean}) {
         }
         style={{marginRight: 8}}
       >
-        <FormattedMessage id="install.button" defaultMessage="Install" />
+        {props.compact ? (
+          <FormattedMessage
+            id="install.button.short"
+            defaultMessage="Install"
+          />
+        ) : (
+          <FormattedMessage id="install.button" defaultMessage="Install" />
+        )}
       </Button>
       <Modal
         opened={iosHelp}
