@@ -4,6 +4,7 @@ import {
   AllowedFont,
   ChartColors,
   DateLabels,
+  GenerationRows,
   Ids,
   Occupations,
   PlaceDisplay,
@@ -42,6 +43,7 @@ export interface ChartProps {
   hideSex?: Sex;
   occupations?: Occupations;
   dateLabels?: DateLabels;
+  generationRows?: GenerationRows;
   titles?: Titles;
   placeDisplay?: PlaceDisplay;
   placeCount?: number;

@@ -797,7 +797,8 @@ div.zoom {
   position: absolute;
   top: 8px;
   left: 8px;
-  z-index: 1;
+  /* Above the names of the generations. */
+  z-index: 6;
 }
 
 .full-tree-svg {
@@ -936,4 +937,26 @@ div.zoom {
   z-index: 10;
   display: flex;
   gap: 6px;
+}
+
+/* Names of the generations, at the left of the chart (aligned generations). */
+.generation-labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.generation-label {
+  position: absolute;
+  left: 6px;
+  transform: translateY(-50%);
+  padding: 2px 8px;
+  border-left: 3px solid;
+  border-radius: 3px;
+  background-color: color-mix(in srgb, var(--af-surface) 85%, transparent);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
 }

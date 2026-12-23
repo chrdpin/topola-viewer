@@ -44,6 +44,16 @@ export enum DateLabels {
   SYMBOLS,
 }
 
+/** How the rows of generations are drawn (hourglass look). */
+export enum GenerationRows {
+  /** As the layout places them. */
+  FREE,
+  /** One row per generation, the middles of the boxes on one line. */
+  ALIGNED,
+  /** Aligned, with a coloured dashed line between the generations. */
+  ALIGNED_LINES,
+}
+
 /** Whether to show all generations above/below the selected person. */
 export enum GenerationLimit {
   ALL,
@@ -155,6 +165,7 @@ export interface Config {
   occupations: Occupations;
   titles: Titles;
   dateLabels: DateLabels;
+  generationRows: GenerationRows;
   generationsUp: GenerationLimit;
   generationsUpCount: number;
   generationsDown: GenerationLimit;
@@ -172,6 +183,7 @@ export const DEFALUT_CONFIG: Config = {
   occupations: Occupations.HIDE,
   titles: Titles.HIDE,
   dateLabels: DateLabels.WORDS,
+  generationRows: GenerationRows.FREE,
   generationsUp: GenerationLimit.ALL,
   generationsUpCount: DEFAULT_GENERATION_LIMIT_COUNT,
   generationsDown: GenerationLimit.ALL,
@@ -221,6 +233,11 @@ const DATE_LABELS_ARG = new Map<string, DateLabels>([
   ['s', DateLabels.SYMBOLS],
 ]);
 
+const GENERATION_ROWS_ARG = new Map<string, GenerationRows>([
+  ['a', GenerationRows.ALIGNED],
+  ['l', GenerationRows.ALIGNED_LINES],
+]);
+
 const OCCUPATIONS_ARG = new Map<string, Occupations>([
   ['h', Occupations.HIDE],
   ['s', Occupations.SHOW],
@@ -265,6 +282,9 @@ export function argsToConfig(args: ParsedQuery<unknown>): Config {
     titles: TITLES_ARG.get(getParam('t') ?? '') ?? DEFALUT_CONFIG.titles,
     dateLabels:
       DATE_LABELS_ARG.get(getParam('dl') ?? '') ?? DEFALUT_CONFIG.dateLabels,
+    generationRows:
+      GENERATION_ROWS_ARG.get(getParam('gr') ?? '') ??
+      DEFALUT_CONFIG.generationRows,
     generationsUp:
       generationsUp !== undefined
         ? GenerationLimit.LIMITED
@@ -317,6 +337,12 @@ export function configToArgs(config: Config): ParsedQuery {
       ? (TITLES_ARG_INVERSE.get(config.titles) ?? null)
       : null;
   result.dl = config.dateLabels === DateLabels.SYMBOLS ? 's' : null;
+  result.gr =
+    config.generationRows === GenerationRows.ALIGNED
+      ? 'a'
+      : config.generationRows === GenerationRows.ALIGNED_LINES
+        ? 'l'
+        : null;
   result.gu =
     config.generationsUp === GenerationLimit.LIMITED
       ? String(config.generationsUpCount)
@@ -734,6 +760,51 @@ export function ConfigPanel(props: {
                   <FormattedMessage
                     id="config.dateLabels.SYMBOLS"
                     defaultMessage="symbols (* born, + died, ⚭ married)"
+                  />
+                }
+              />
+            </Stack>
+          </Radio.Group>
+        </div>
+
+        <div className="item" style={{padding: '0 15px 0 25px'}}>
+          <Text className="sub-header" size="xs" fw={700} tt="uppercase" mb={4}>
+            <FormattedMessage
+              id="config.generationRows"
+              defaultMessage="Generations"
+            />
+          </Text>
+          <Radio.Group
+            value={String(props.config.generationRows)}
+            onChange={(val) =>
+              props.onChange({generationRows: Number(val) as GenerationRows})
+            }
+          >
+            <Stack gap={4}>
+              <Radio
+                value={String(GenerationRows.FREE)}
+                label={
+                  <FormattedMessage
+                    id="config.generationRows.FREE"
+                    defaultMessage="as they come"
+                  />
+                }
+              />
+              <Radio
+                value={String(GenerationRows.ALIGNED)}
+                label={
+                  <FormattedMessage
+                    id="config.generationRows.ALIGNED"
+                    defaultMessage="aligned"
+                  />
+                }
+              />
+              <Radio
+                value={String(GenerationRows.ALIGNED_LINES)}
+                label={
+                  <FormattedMessage
+                    id="config.generationRows.ALIGNED_LINES"
+                    defaultMessage="aligned, with their boundaries"
                   />
                 }
               />

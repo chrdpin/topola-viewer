@@ -1,7 +1,7 @@
 import {SegmentedControl} from '@mantine/core';
 import {select} from 'd3-selection';
 import 'd3-transition';
-import {ZoomBehavior, zoom, zoomIdentity} from 'd3-zoom';
+import {ZoomBehavior, ZoomTransform, zoom, zoomIdentity} from 'd3-zoom';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
 import {
@@ -36,12 +36,22 @@ import {
   nodeGenerations,
   schemeClasses,
 } from './chart/full_tree_topola';
+import {GenerationLabels} from './chart/generation_labels';
+import {
+  GenerationLabelPosition,
+  drawGenerationLines,
+  generationLabel,
+  generationLinesCss,
+  rowColor,
+  sortRows,
+} from './chart/generation_lines';
 import {PRIVATE_ID_PREFIX} from './datasource/wikitree_api';
 import {
   AllowedFont,
   ChartColors,
   DEFAULT_FONT_FAMILY,
   DateLabels,
+  GenerationRows,
   Ids,
   Occupations,
   Sex,
@@ -81,6 +91,7 @@ export interface FullTreeChartProps {
   occupations?: Occupations;
   dateLabels?: DateLabels;
   titles?: Titles;
+  generationRows?: GenerationRows;
 }
 
 /** A box on screen, to zoom to a person. */
@@ -168,6 +179,13 @@ export function FullTreeChart(props: FullTreeChartProps) {
   const shownSelectionId = useRef<string>(undefined);
 
   const useTopola = style === 'hourglass';
+  // Aligned generations, with the look of the hourglass chart only.
+  const alignGenerations =
+    useTopola &&
+    (props.generationRows === GenerationRows.ALIGNED ||
+      props.generationRows === GenerationRows.ALIGNED_LINES);
+  const showGenerationLines =
+    alignGenerations && props.generationRows === GenerationRows.ALIGNED_LINES;
   const font = props.fontFamily ?? DEFAULT_FONT_FAMILY;
 
   // Topola's node plug-in and theme, as in the hourglass chart.
@@ -226,6 +244,7 @@ export function FullTreeChart(props: FullTreeChartProps) {
             topola.plugin,
             topola.theme,
             createCanvasTextMeasurer(document),
+            {alignGenerations},
           ),
         )
         .then((result) => !cancelled && setTopolaLayout(result), fail);
@@ -238,11 +257,19 @@ export function FullTreeChart(props: FullTreeChartProps) {
     return () => {
       cancelled = true;
     };
-  }, [props.data, useTopola, topola, font]);
+  }, [props.data, useTopola, topola, font, alignGenerations]);
 
   const layoutSize = useTopola
-    ? topolaLayout && {width: topolaLayout.width, height: topolaLayout.height}
-    : simpleLayout && {width: simpleLayout.width, height: simpleLayout.height};
+    ? topolaLayout && {
+        width: topolaLayout.width,
+        height: topolaLayout.height,
+        minX: 0,
+      }
+    : simpleLayout && {
+        width: simpleLayout.width,
+        height: simpleLayout.height,
+        minX: 0,
+      };
 
   function personBox(id: string): Box | undefined {
     if (useTopola) {
@@ -267,6 +294,29 @@ export function FullTreeChart(props: FullTreeChartProps) {
     return p && {x: p.x, y: p.y, width: PERSON_WIDTH, height: PERSON_HEIGHT};
   }
 
+  // Names of the generations, kept on the left of the screen.
+  const [labels, setLabels] = useState<GenerationLabelPosition[]>([]);
+  const labelRowsRef = useRef<{middle: number; text: string; color: string}[]>(
+    [],
+  );
+  const transformRef = useRef<ZoomTransform | undefined>(undefined);
+  const labelFrame = useRef(0);
+  function placeLabels() {
+    cancelAnimationFrame(labelFrame.current);
+    labelFrame.current = requestAnimationFrame(() => {
+      const t = transformRef.current;
+      setLabels(
+        t
+          ? labelRowsRef.current.map((row) => ({
+              y: t.applyY(row.middle),
+              text: row.text,
+              color: row.color,
+            }))
+          : [],
+      );
+    });
+  }
+
   // Set up zoom and pan, and fit the whole tree on screen.
   useEffect(() => {
     const svg = svgRef.current;
@@ -279,6 +329,8 @@ export function FullTreeChart(props: FullTreeChartProps) {
         select(svg)
           .select('g.full-tree-root')
           .attr('transform', event.transform);
+        transformRef.current = event.transform;
+        placeLabels();
       });
     zoomRef.current = zoomBehavior;
     select(svg).call(zoomBehavior);
@@ -291,7 +343,7 @@ export function FullTreeChart(props: FullTreeChartProps) {
     return () => {
       select(svg).on('.zoom', null);
     };
-  }, [layoutSize?.width, layoutSize?.height]);
+  }, [layoutSize?.width, layoutSize?.height, layoutSize?.minX]);
 
   // "Whole tree" button: back to the view of the whole tree.
   useEffect(() => {
@@ -358,6 +410,26 @@ export function FullTreeChart(props: FullTreeChartProps) {
       props.look,
     );
     root.appendChild(styleEl);
+
+    if (showGenerationLines && topolaLayout.rows && topolaLayout.generations) {
+      styleEl.textContent += generationLinesCss(`.${SCOPE_CLASS}`);
+      const linesGroup = doc.createElementNS(SVG_NS, 'g');
+      root.appendChild(linesGroup);
+      // Named from the selected person's point of view.
+      const home = buildCoupleGraph(props.data).home.get(props.selection.id);
+      const base = topolaLayout.generations.get(home?.nodeId || '') ?? 0;
+      const indi = props.data.indis.find((i) => i.id === props.selection.id);
+      const name = indi?.firstName?.split(' ')[0];
+      drawGenerationLines(linesGroup, topolaLayout.rows, 0, topolaLayout.width);
+      labelRowsRef.current = sortRows(topolaLayout.rows).map((row, i) => ({
+        middle: (row.top + row.bottom) / 2,
+        text: generationLabel(row.generation - base, intl, name),
+        color: rowColor(i),
+      }));
+    } else {
+      labelRowsRef.current = [];
+    }
+    placeLabels();
 
     const viewState: ViewState = {startIndi: props.selection.id};
     for (const link of topolaLayout.links) {
@@ -440,6 +512,7 @@ export function FullTreeChart(props: FullTreeChartProps) {
     schemes,
     props.look,
     props.selection.id,
+    showGenerationLines,
   ]);
 
   function onStyleChange(value: string) {
@@ -464,6 +537,7 @@ export function FullTreeChart(props: FullTreeChartProps) {
 
   return (
     <div id="fullTreeContainer" data-testid="full-tree">
+      {useTopola && <GenerationLabels labels={labels} />}
       <SegmentedControl
         className="full-tree-style"
         size="xs"
@@ -552,7 +626,7 @@ export function FullTreeChart(props: FullTreeChartProps) {
 /** The view of the whole tree, centered, at most at its real size. */
 function fitTransform(
   svg: SVGSVGElement,
-  size: {width: number; height: number},
+  size: {width: number; height: number; minX: number},
 ) {
   const {width, height} = svg.getBoundingClientRect();
   const margin = 20;
@@ -563,7 +637,7 @@ function fitTransform(
   );
   return zoomIdentity
     .translate(
-      (width - size.width * scale) / 2,
+      (width - size.width * scale) / 2 - size.minX * scale,
       (height - size.height * scale) / 2,
     )
     .scale(scale);

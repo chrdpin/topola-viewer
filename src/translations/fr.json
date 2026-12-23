@@ -223,5 +223,18 @@
   "install.ios.text": "Dans Safari, touchez le bouton Partager (le carré avec une flèche), puis « Sur l'écran d'accueil ».",
   "view.back": "Personne précédente",
   "view.fit": "Voir tout l'arbre",
-  "menu.search.clear": "Effacer la recherche"
+  "menu.search.clear": "Effacer la recherche",
+  "config.generationRows": "Générations",
+  "config.generationRows.FREE": "libres",
+  "config.generationRows.ALIGNED": "alignées (une rangée par génération)",
+  "config.generationRows.ALIGNED_LINES": "alignées, avec leurs frontières",
+  "generation.row.0": "Génération de {name}",
+  "generation.row.same": "Même génération",
+  "generation.row.parents": "Parents",
+  "generation.row.grandparents": "Grands-parents",
+  "generation.row.greatgrandparents": "Arrière-grands-parents",
+  "generation.row.children": "Enfants",
+  "generation.row.grandchildren": "Petits-enfants",
+  "generation.row.greatgrandchildren": "Arrière-petits-enfants",
+  "generation.row.other": "Génération {n}"
 }

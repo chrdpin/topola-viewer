@@ -164,6 +164,7 @@ export function ViewPage() {
           hideSex={config.sex}
           occupations={config.occupations}
           dateLabels={config.dateLabels}
+          generationRows={config.generationRows}
           titles={config.titles}
           fitRequest={fitRequest}
           onFirstRender={() => setLoadingStatus('')}
@@ -196,6 +197,7 @@ export function ViewPage() {
         hideSex={config.sex}
         occupations={config.occupations}
         dateLabels={config.dateLabels}
+        generationRows={config.generationRows}
         titles={config.titles}
         placeDisplay={config.place}
         placeCount={config.placeCount}
