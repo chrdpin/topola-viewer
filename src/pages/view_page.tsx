@@ -11,11 +11,13 @@ import {
 import {ChartType} from '../chart/chart_types';
 import {ErrorMessage, ErrorPopup} from '../components/error_display';
 import {ProgressPill} from '../components/progress_pill';
+import {ViewControls} from '../components/view_controls';
 import {DataSourceEnum} from '../datasource/data_source';
 import {DonatsoChart} from '../donatso-chart';
 import {FullTreeChart} from '../full-tree-chart';
 import {useGenealogyLoader} from '../hooks/use_genealogy_loader';
 import {useGoogleDriveAuth} from '../hooks/use_google_drive_auth';
+import {useSelectionHistory} from '../hooks/use_selection_history';
 import {useUrlState} from '../hooks/use_url_state';
 import {useWebMcpBridge} from '../hooks/use_webmcp_bridge';
 import {GoogleAuthModal} from '../menu/google_auth_modal';
@@ -98,6 +100,9 @@ export function ViewPage() {
   });
 
   useWebMcpBridge(data, detailIndi, onSelection);
+  const history = useSelectionHistory(updatedSelection, onSelection);
+  /** Incremented by the "Whole tree" button of the full tree. */
+  const [fitRequest, setFitRequest] = useState(0);
 
   function onPrint() {
     analyticsEvent('print');
@@ -160,6 +165,7 @@ export function ViewPage() {
           occupations={config.occupations}
           dateLabels={config.dateLabels}
           titles={config.titles}
+          fitRequest={fitRequest}
           onFirstRender={() => setLoadingStatus('')}
         />
       );
@@ -235,7 +241,17 @@ export function ViewPage() {
                     : undefined
                 }
               />
-              <div className="pusher">{renderChart(selection)}</div>
+              <div className="pusher">
+                {renderChart(selection)}
+                <ViewControls
+                  onBack={history.canGoBack ? history.goBack : undefined}
+                  onFit={
+                    chartType === ChartType.Full
+                      ? () => setFitRequest((n) => n + 1)
+                      : undefined
+                  }
+                />
+              </div>
             </div>
           </div>
         );
