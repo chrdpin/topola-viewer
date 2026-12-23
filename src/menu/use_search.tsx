@@ -93,7 +93,11 @@ export function useSearch({
     (id: string) => {
       analyticsEvent('search_result_selected');
       onSelection?.({id, generation: 0});
-      setSearchString('');
+      // The name of the chosen person stays in the box, so that one sees
+      // what was looked for; the × button clears it.
+      const indi = latestDataRef.current?.indis.find((i) => i.id === id);
+      const name = [indi?.firstName, indi?.lastName].filter(Boolean).join(' ');
+      setSearchString(name);
       setSearchResults([]);
     },
     [onSelection],
