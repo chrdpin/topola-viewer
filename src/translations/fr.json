@@ -219,6 +219,7 @@
   "config.dateLabels.WORDS": "en toutes lettres (Né le 8 janv. 1940)",
   "config.dateLabels.SYMBOLS": "en symboles (* né, + décédé, ⚭ mariés)",
   "install.button": "Installer l'appli",
+  "install.button.short": "Installer",
   "install.ios.title": "Installer sur iPhone ou iPad",
   "install.ios.text": "Dans Safari, touchez le bouton Partager (le carré avec une flèche), puis « Sur l'écran d'accueil ».",
   "view.back": "Personne précédente",

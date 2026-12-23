@@ -774,10 +774,17 @@ div.zoom {
     width: 100%;
   }
 
-  /* Push the search box to the right on small screens. */
+  /* On small screens the search box takes the free space and shrinks so
+     that the top bar fits the screen width. */
   .ui.search {
-    margin-left: auto;
-    margin-right: 0;
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-left: 4px;
+    margin-right: 4px;
+  }
+
+  .ui.search .mantine-TextInput-root {
+    width: 100% !important;
   }
 
   .ui.search > .results {
