@@ -222,5 +222,6 @@
   "install.ios.title": "Installer sur iPhone ou iPad",
   "install.ios.text": "Dans Safari, touchez le bouton Partager (le carré avec une flèche), puis « Sur l'écran d'accueil ».",
   "view.back": "Personne précédente",
-  "view.fit": "Voir tout l'arbre"
+  "view.fit": "Voir tout l'arbre",
+  "menu.search.clear": "Effacer la recherche"
 }
