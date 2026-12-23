@@ -1,4 +1,39 @@
-# Topola Genealogy Viewer
+# Arbre familial
+
+[![Node.js CI](https://github.com/chrdpin/topola-viewer/actions/workflows/node.js.yml/badge.svg)](https://github.com/chrdpin/topola-viewer/actions/workflows/node.js.yml)
+
+Application de généalogie pour visualiser ses arbres de famille, même hors
+ligne.
+
+**Ouvrir l'application : https://chrdpin.github.io/topola-viewer/**
+
+Elle s'installe comme une application (PC, Android, iPhone) et fonctionne sans
+internet. Les arbres, photos et documents restent sur l'appareil : rien n'est
+envoyé en ligne.
+
+## Ce qu'apporte cette version
+
+- Vue « Tout l'arbre », en trois styles (Sablier, Compact, Donatso), avec
+  générations alignées et leurs frontières en option
+- Bibliothèque « Mes arbres » enregistrée sur l'appareil
+- Photos et documents par personne
+- Partage d'un arbre avec ses photos (fichier .gdz) et réception de fichiers
+- Dates écrites en toutes lettres (« Né le 8 janv. 1940 »), symboles en option
+- Thèmes Moderne et Chaleureux, mode clair ou sombre
+- Navigation libre, recherche avec retour à la personne précédente
+- Interface en français
+
+## Origine et licence
+
+Arbre familial est une version modifiée de
+[Topola Genealogy Viewer](https://github.com/PeWu/topola-viewer) de Przemysław
+Więch, distribuée sous la licence Apache 2.0 (voir [LICENSE](LICENSE)). Les
+modifications par rapport au projet d'origine sont visibles dans l'historique de
+ce dépôt. Le texte qui suit est la présentation du projet d'origine.
+
+---
+
+## Topola Genealogy Viewer (projet d'origine)
 
 [![Node.js CI](https://github.com/PeWu/topola-viewer/actions/workflows/node.js.yml/badge.svg)](https://github.com/PeWu/topola-viewer/actions/workflows/node.js.yml)
 
