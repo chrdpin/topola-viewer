@@ -222,6 +222,15 @@ ul {
   flex: 1 1 auto;
   overflow: auto;
   background-color: var(--af-chart-bg);
+  /* The chart and the margins around it on one line, nothing else. */
+  white-space: nowrap;
+  line-height: 0;
+}
+
+#chartSvg {
+  /* Its margins (see viewMargin()) count in the scrollable area. */
+  display: inline-block;
+  vertical-align: top;
 }
 
 .hidden {
