@@ -1,4 +1,4 @@
-import {Combobox, TextInput, useCombobox} from '@mantine/core';
+import {CloseButton, Combobox, TextInput, useCombobox} from '@mantine/core';
 import {IconSearch} from '@tabler/icons-react';
 import React, {useEffect, useRef} from 'react';
 import {IntlShape, useIntl} from 'react-intl';
@@ -100,6 +100,10 @@ export const SearchBar = React.memo(function SearchBar(props: Props) {
             }}
             onBlur={() => combobox.closeDropdown()}
             onKeyDown={(event) => {
+              if (event.key === 'Escape' && hasValue) {
+                props.onSearchChange('');
+                combobox.closeDropdown();
+              }
               if (event.key === 'Enter') {
                 if (hasResults) {
                   props.onResultSelect(props.results[0].id);
@@ -108,9 +112,25 @@ export const SearchBar = React.memo(function SearchBar(props: Props) {
               }
             }}
             rightSection={
-              <IconSearch size={16} stroke={2} color="var(--af-muted)" />
+              hasValue ? (
+                <CloseButton
+                  size="sm"
+                  aria-label={intl.formatMessage({
+                    id: 'menu.search.clear',
+                    defaultMessage: 'Clear the search',
+                  })}
+                  // Keeps the focus in the box, so that one can type again.
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => {
+                    props.onSearchChange('');
+                    combobox.closeDropdown();
+                  }}
+                />
+              ) : (
+                <IconSearch size={16} stroke={2} color="var(--af-muted)" />
+              )
             }
-            rightSectionPointerEvents="none"
+            rightSectionPointerEvents={hasValue ? 'all' : 'none'}
             aria-keyshortcuts="/"
             size="sm"
             radius="xl"
