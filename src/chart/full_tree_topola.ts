@@ -1,4 +1,4 @@
-import ELK, {ElkExtendedEdge, ElkNode, ElkPort} from 'elkjs/lib/elk.bundled.js';
+import {ElkExtendedEdge, ElkNode, ElkPort} from 'elkjs/lib/elk-api.js';
 import {
   CoreTheme,
   LayoutLink,
@@ -12,6 +12,7 @@ import {
   ViewState,
 } from 'topola/core';
 import {ModelData} from 'topola/model';
+import {runElkLayout} from './elk_layout';
 
 /**
  * The "whole tree" chart drawn with Topola's own boxes, like the hourglass
@@ -394,7 +395,6 @@ export async function computeTopolaFullTreeLayout(
     }
   }
 
-  const elk = new ELK();
   const input: ElkNode = {
     id: 'root',
     layoutOptions: generations
@@ -409,7 +409,7 @@ export async function computeTopolaFullTreeLayout(
     children: elkNodes,
     edges,
   };
-  const result = await elk.layout(input);
+  const result = await runElkLayout(input);
 
   const groupPosition = new Map(
     (result.children || []).map((g) => [g.id, {x: g.x || 0, y: g.y || 0}]),

@@ -8,6 +8,7 @@ import dejaVuSymbolsUrl from './fonts/DejaVuSans-Symbols.ttf?url';
 import montserratBoldUrl from './fonts/Montserrat-Bold.ttf?url';
 import montserratItalicUrl from './fonts/Montserrat-Italic.ttf?url';
 import montserratRegularUrl from './fonts/Montserrat-Regular.ttf?url';
+import {revealAllTexts} from './text_culling';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -447,6 +448,8 @@ function copyComputedStyles(live: Element, copy: Element) {
 function getStrippedSvg(forPdf = false) {
   // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
   const live = document.getElementById('chartSvg')!;
+  // The whole chart is exported, also the texts hidden as off screen.
+  revealAllTexts(live);
   const svg = live.cloneNode(true) as Element;
   if (forPdf) {
     copyComputedStyles(live, svg);

@@ -897,6 +897,28 @@ div.zoom {
   padding: 20px;
 }
 
+/* Texts off screen, or too small to be read: not drawn (see text_culling). */
+.text-off text,
+.chart-far text {
+  display: none;
+}
+
+.full-tree-computing {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--af-surface);
+  color: var(--af-ink);
+  box-shadow: var(--af-shadow);
+}
+
 .full-tree-topola .full-tree-selected rect {
   stroke: var(--af-selected);
   stroke-width: 3px;
