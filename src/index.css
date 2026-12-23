@@ -923,3 +923,17 @@ div.zoom {
   align-items: center;
   justify-content: center;
 }
+
+/* "Previous person" and "Whole tree" buttons, at the bottom left of the chart. */
+#content .pusher {
+  position: relative;
+}
+
+.view-controls {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 10;
+  display: flex;
+  gap: 6px;
+}

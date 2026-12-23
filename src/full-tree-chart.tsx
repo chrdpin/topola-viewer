@@ -68,6 +68,8 @@ export interface FullTreeChartProps {
   selection: IndiInfo;
   onSelection: (indiInfo: IndiInfo) => void;
   /** Called once after the initial chart render completes. */
+  /** Changes when the whole tree should be shown on screen again. */
+  fitRequest?: number;
   onFirstRender?: () => void;
   // Settings of the side panel, used by the hourglass look.
   colors?: ChartColors;
@@ -280,21 +282,7 @@ export function FullTreeChart(props: FullTreeChartProps) {
       });
     zoomRef.current = zoomBehavior;
     select(svg).call(zoomBehavior);
-
-    const {width, height} = svg.getBoundingClientRect();
-    const margin = 20;
-    const scale = Math.min(
-      (width - 2 * margin) / Math.max(layoutSize.width, 1),
-      (height - 2 * margin) / Math.max(layoutSize.height, 1),
-      1,
-    );
-    const transform = zoomIdentity
-      .translate(
-        (width - layoutSize.width * scale) / 2,
-        (height - layoutSize.height * scale) / 2,
-      )
-      .scale(scale);
-    select(svg).call(zoomBehavior.transform, transform);
+    select(svg).call(zoomBehavior.transform, fitTransform(svg, layoutSize));
 
     if (!firstRenderDone.current) {
       firstRenderDone.current = true;
@@ -304,6 +292,19 @@ export function FullTreeChart(props: FullTreeChartProps) {
       select(svg).on('.zoom', null);
     };
   }, [layoutSize?.width, layoutSize?.height]);
+
+  // "Whole tree" button: back to the view of the whole tree.
+  useEffect(() => {
+    const svg = svgRef.current;
+    const zoomBehavior = zoomRef.current;
+    if (!props.fitRequest || !layoutSize || !svg || !zoomBehavior) {
+      return;
+    }
+    select(svg)
+      .transition()
+      .duration(600)
+      .call(zoomBehavior.transform, fitTransform(svg, layoutSize));
+  }, [props.fitRequest]);
 
   // Zoom to the person chosen in the search box.
   useEffect(() => {
@@ -546,4 +547,24 @@ export function FullTreeChart(props: FullTreeChartProps) {
       </svg>
     </div>
   );
+}
+
+/** The view of the whole tree, centered, at most at its real size. */
+function fitTransform(
+  svg: SVGSVGElement,
+  size: {width: number; height: number},
+) {
+  const {width, height} = svg.getBoundingClientRect();
+  const margin = 20;
+  const scale = Math.min(
+    (width - 2 * margin) / Math.max(size.width, 1),
+    (height - 2 * margin) / Math.max(size.height, 1),
+    1,
+  );
+  return zoomIdentity
+    .translate(
+      (width - size.width * scale) / 2,
+      (height - size.height * scale) / 2,
+    )
+    .scale(scale);
 }
