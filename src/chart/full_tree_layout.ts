@@ -1,5 +1,6 @@
-import ELK, {ElkExtendedEdge, ElkNode} from 'elkjs/lib/elk.bundled.js';
+import {ElkExtendedEdge, ElkNode} from 'elkjs/lib/elk-api.js';
 import {ModelData, PersonRecord} from 'topola/model';
+import {runElkLayout} from './elk_layout';
 
 /** Size of a person box in the "whole tree" chart. */
 export const PERSON_WIDTH = 170;
@@ -102,8 +103,7 @@ export function buildElkGraph(data: ModelData): ElkNode {
 export async function computeFullTreeLayout(
   data: ModelData,
 ): Promise<FullTreeLayout> {
-  const elk = new ELK();
-  const result = await elk.layout(buildElkGraph(data));
+  const result = await runElkLayout(buildElkGraph(data));
   const personMap = new Map(data.indis.map((indi) => [indi.id, indi]));
 
   const persons: LaidOutPerson[] = [];

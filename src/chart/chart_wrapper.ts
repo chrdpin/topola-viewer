@@ -68,6 +68,7 @@ import {
   rowColor,
   sortRows,
 } from './generation_lines';
+import {Box, cullTexts, oncePerFrame} from './text_culling';
 import {createTransitConfig, TransitLabels, TransitTheme} from './transit_look';
 
 /** How much to zoom when using the +/- buttons. */
@@ -225,14 +226,30 @@ function zoomed(
 
   const scale = event.transform.k;
   const [marginX, marginY] = viewMargin(parent);
-  select('#chartSvg')
-    .attr('width', size[0] * scale)
-    .attr('height', size[1] * scale)
-    .style('margin', `${marginY}px ${marginX}px`);
-  select('#chart').attr('transform', `scale(${scale})`);
+  // Only what changed: setting the size again, even to the same value, makes
+  // the browser lay out the whole chart again, which is slow for big trees.
+  const svg = document.getElementById('chartSvg');
+  const chart = document.getElementById('chart');
+  if (svg) {
+    setAttribute(svg, 'width', String(size[0] * scale));
+    setAttribute(svg, 'height', String(size[1] * scale));
+    const margin = `${marginY}px ${marginX}px`;
+    if (svg.style.margin !== margin) {
+      svg.style.margin = margin;
+    }
+  }
+  if (chart) {
+    setAttribute(chart, 'transform', `scale(${scale})`);
+  }
 
   parent.scrollLeft = marginX - event.transform.x;
   parent.scrollTop = marginY - event.transform.y;
+}
+
+function setAttribute(element: Element, name: string, value: string) {
+  if (element.getAttribute(name) !== value) {
+    element.setAttribute(name, value);
+  }
 }
 
 /**
@@ -361,6 +378,52 @@ export class ChartWrapper {
   private recenterOnFontLoad = false;
   /** Node to keep in place after the next expander layout. */
   private scrollAnchor?: ScrollAnchor;
+
+  /** Hides the texts off screen (see text_culling). */
+  private readonly scheduleCull = oncePerFrame(() => this.cull());
+
+  private cull() {
+    const layout = this.lastLayout;
+    const parent = document.getElementById('svgContainer');
+    const svg = document.getElementById('chartSvg');
+    if (!layout || !parent || !svg) {
+      return;
+    }
+    const scale = zoomTransform(parent).k;
+    const [offsetX, offsetY] = viewMargin(parent);
+    const elements = new Map<string, Element>();
+    svg
+      .querySelectorAll('g.node[data-node-id]')
+      .forEach((element) =>
+        elements.set(element.getAttribute('data-node-id') || '', element),
+      );
+    const boxes: [Element, Box][] = [];
+    for (const node of layout.nodes) {
+      const element = elements.get(node.id);
+      if (element) {
+        boxes.push([
+          element,
+          {
+            x: node.x + node.bounds.x,
+            y: node.y + node.bounds.y,
+            width: node.bounds.width,
+            height: node.bounds.height,
+          },
+        ]);
+      }
+    }
+    cullTexts(
+      svg,
+      boxes,
+      {
+        x: (parent.scrollLeft - offsetX) / scale - layout.origin[0],
+        y: (parent.scrollTop - offsetY) / scale - layout.origin[1],
+        width: parent.clientWidth / scale,
+        height: parent.clientHeight / scale,
+      },
+      scale,
+    );
+  }
 
   /**
    * Keeps the viewport in step with the chart. The chart reports every layout
@@ -658,9 +721,18 @@ export class ChartWrapper {
     this.zoomBehavior = zoom()
       .scaleExtent(extent)
       .constrain(constrainToMargin(layout.size))
-      .on('zoom', (event) => zoomed(layout.size, event));
+      .on('zoom', (event) => {
+        zoomed(layout.size, event);
+        this.scheduleCull();
+      });
 
-    select(parent).on('scroll', scrolled).call(this.zoomBehavior);
+    select(parent)
+      .on('scroll', () => {
+        scrolled();
+        this.scheduleCull();
+      })
+      .call(this.zoomBehavior);
+    this.scheduleCull();
 
     const scrollTopTween = (scrollTop: number) => () => {
       const i = interpolateNumber(parent.scrollTop, scrollTop);

@@ -1,9 +1,9 @@
-import {SegmentedControl} from '@mantine/core';
+import {Loader, SegmentedControl} from '@mantine/core';
 import {select} from 'd3-selection';
 import 'd3-transition';
 import {ZoomBehavior, ZoomTransform, zoom, zoomIdentity} from 'd3-zoom';
 import {useEffect, useMemo, useRef, useState} from 'react';
-import {useIntl} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import {
   CoreTheme,
   NodePlugin,
@@ -45,6 +45,7 @@ import {
   rowColor,
   sortRows,
 } from './chart/generation_lines';
+import {Box, cullTexts, oncePerFrame} from './chart/text_culling';
 import {PRIVATE_ID_PREFIX} from './datasource/wikitree_api';
 import {
   AllowedFont,
@@ -92,14 +93,6 @@ export interface FullTreeChartProps {
   dateLabels?: DateLabels;
   titles?: Titles;
   generationRows?: GenerationRows;
-}
-
-/** A box on screen, to zoom to a person. */
-interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
 }
 
 function year(event?: DateOrRange): string {
@@ -232,9 +225,13 @@ export function FullTreeChart(props: FullTreeChartProps) {
   );
 
   // Compute the layout of the chosen look.
+  // Placing a big tree takes a few seconds the first time: say so.
+  const [computing, setComputing] = useState(false);
   useEffect(() => {
     let cancelled = false;
+    setComputing(true);
     const fail = (e: unknown) => !cancelled && setError(String(e));
+    const done = () => !cancelled && setComputing(false);
     if (useTopola) {
       ensureChartFontLoaded(font)
         .catch(() => undefined)
@@ -247,12 +244,12 @@ export function FullTreeChart(props: FullTreeChartProps) {
             {alignGenerations},
           ),
         )
-        .then((result) => !cancelled && setTopolaLayout(result), fail);
+        .then((result) => !cancelled && setTopolaLayout(result), fail)
+        .finally(done);
     } else {
-      computeFullTreeLayout(props.data).then(
-        (result) => !cancelled && setSimpleLayout(result),
-        fail,
-      );
+      computeFullTreeLayout(props.data)
+        .then((result) => !cancelled && setSimpleLayout(result), fail)
+        .finally(done);
     }
     return () => {
       cancelled = true;
@@ -305,17 +302,41 @@ export function FullTreeChart(props: FullTreeChartProps) {
     cancelAnimationFrame(labelFrame.current);
     labelFrame.current = requestAnimationFrame(() => {
       const t = transformRef.current;
-      setLabels(
-        t
-          ? labelRowsRef.current.map((row) => ({
-              y: t.applyY(row.middle),
+      const rows = t ? labelRowsRef.current : [];
+      // No names to move: no need to draw the chart again.
+      setLabels((old) =>
+        !rows.length && !old.length
+          ? old
+          : rows.map((row) => ({
+              y: (t as ZoomTransform).applyY(row.middle),
               text: row.text,
               color: row.color,
-            }))
-          : [],
+            })),
       );
     });
   }
+
+  // Only the texts on screen are drawn: a big tree moves smoothly.
+  const cullBoxes = useRef<[Element, Box][]>([]);
+  function cull() {
+    const svg = svgRef.current;
+    const t = transformRef.current;
+    if (!svg || !t) {
+      return;
+    }
+    cullTexts(
+      svg,
+      cullBoxes.current,
+      {
+        x: -t.x / t.k,
+        y: -t.y / t.k,
+        width: svg.clientWidth / t.k,
+        height: svg.clientHeight / t.k,
+      },
+      t.k,
+    );
+  }
+  const scheduleCull = useRef(oncePerFrame(() => cull())).current;
 
   // Set up zoom and pan, and fit the whole tree on screen.
   useEffect(() => {
@@ -331,6 +352,7 @@ export function FullTreeChart(props: FullTreeChartProps) {
           .attr('transform', event.transform);
         transformRef.current = event.transform;
         placeLabels();
+        scheduleCull();
       });
     zoomRef.current = zoomBehavior;
     select(svg).call(zoomBehavior);
@@ -455,10 +477,20 @@ export function FullTreeChart(props: FullTreeChartProps) {
       buildCoupleGraph(props.data),
       props.selection.id,
     );
+    const boxes: [Element, Box][] = [];
     for (const node of topolaLayout.nodes) {
       const group = doc.createElementNS(SVG_NS, 'g');
       group.setAttribute('transform', `translate(${node.x}, ${node.y})`);
       root.appendChild(group);
+      boxes.push([
+        group,
+        {
+          x: node.x + node.bounds.x,
+          y: node.y + node.bounds.y,
+          width: node.bounds.width,
+          height: node.bounds.height,
+        },
+      ]);
       const generation = generations.get(node.id) ?? 0;
       const mark = (
         kind: 'person' | 'family',
@@ -504,6 +536,9 @@ export function FullTreeChart(props: FullTreeChartProps) {
         },
       );
     }
+    cullBoxes.current = boxes;
+    // Before the first drawing: the hidden texts cost nothing.
+    cull();
   }, [
     topolaLayout,
     useTopola,
@@ -514,6 +549,26 @@ export function FullTreeChart(props: FullTreeChartProps) {
     props.selection.id,
     showGenerationLines,
   ]);
+
+  // The boxes of the Compact and Donatso styles, drawn by React.
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (useTopola || !svg || !simpleLayout) {
+      return;
+    }
+    const elements = svg.querySelectorAll('g.full-tree-person');
+    cullBoxes.current = simpleLayout.persons.flatMap(({x, y}, i) =>
+      elements[i]
+        ? [
+            [
+              elements[i],
+              {x, y, width: PERSON_WIDTH, height: PERSON_HEIGHT},
+            ] as [Element, Box],
+          ]
+        : [],
+    );
+    cull();
+  }, [useTopola, simpleLayout]);
 
   function onStyleChange(value: string) {
     const newStyle: FullTreeStyle =
@@ -538,6 +593,15 @@ export function FullTreeChart(props: FullTreeChartProps) {
   return (
     <div id="fullTreeContainer" data-testid="full-tree">
       {useTopola && <GenerationLabels labels={labels} />}
+      {computing && (
+        <div className="full-tree-computing">
+          <Loader size="sm" />
+          <FormattedMessage
+            id="full_tree.computing"
+            defaultMessage="Placing the tree…"
+          />
+        </div>
+      )}
       <SegmentedControl
         className="full-tree-style"
         size="xs"
