@@ -224,3 +224,59 @@ describe('families with a missing spouse in the full tree', () => {
     }
   });
 });
+
+describe('aligned generations in the full tree', () => {
+  it('puts each generation in one row, the middles of the boxes on one line', async () => {
+    const data = {
+      indis: [
+        {id: 'G', firstName: 'Gaston', sex: 'M', fams: ['F1']},
+        {id: 'H', firstName: 'Hélène', sex: 'F', fams: ['F1']},
+        // A long box (dates and places) next to a short one, same generation.
+        {
+          id: 'P',
+          firstName: 'Paul',
+          sex: 'M',
+          famc: 'F1',
+          fams: ['F2'],
+          birth: {date: {year: 1900}, place: 'Lyon'},
+          death: {date: {year: 1980}, place: 'Paris'},
+        },
+        {id: 'U', firstName: 'Ugo', sex: 'M', famc: 'F1'},
+        {id: 'M', firstName: 'Marie', sex: 'F', fams: ['F2']},
+        {id: 'K', firstName: 'Kid', famc: 'F2'},
+      ],
+      fams: [
+        {id: 'F1', husb: 'G', wife: 'H', children: ['P', 'U']},
+        {id: 'F2', husb: 'P', wife: 'M', children: ['K']},
+      ],
+    };
+    const plugin = createDetailedNodePlugin({
+      model: data,
+    }) as unknown as NodePlugin<CoreTheme>;
+    const layout = await computeTopolaFullTreeLayout(
+      data,
+      plugin,
+      {...TOPOLA_CORE_THEME, ...plugin.defaultTheme} as CoreTheme,
+      createFixedTextMeasurer(),
+      {alignGenerations: true},
+    );
+    expect(layout.rows?.map((r) => r.generation)).toEqual([0, 1, 2]);
+    const middle = (indiId: string) => {
+      for (const n of layout.nodes) {
+        const r = n.regions.find((r) => r.kind === 'person' && r.id === indiId);
+        if (r) {
+          return n.y + r.y + r.height / 2;
+        }
+      }
+      throw new Error(indiId);
+    };
+    expect(middle('U')).toBeCloseTo(middle('P'));
+    expect(middle('G')).toBeLessThan(middle('P'));
+    expect(middle('K')).toBeGreaterThan(middle('P'));
+    // The rows do not overlap.
+    const rows = layout.rows ?? [];
+    for (let i = 1; i < rows.length; i++) {
+      expect(rows[i].top).toBeGreaterThan(rows[i - 1].bottom);
+    }
+  });
+});

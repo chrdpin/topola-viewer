@@ -1,11 +1,13 @@
-import {useEffect, useMemo, useRef} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
-import {PlaceDisplay} from '../sidepanel/config/config';
+import {GenerationRows, PlaceDisplay} from '../sidepanel/config/config';
 import {Media} from '../util/media';
 import {DEFAULT_PLACE_DISPLAY_COUNT, shortenPlace} from '../util/place_util';
 import {usePrevious} from '../util/previous-hook';
 import {ChartProps} from './chart_types';
 import {ChartWrapper, ZOOM_FACTOR} from './chart_wrapper';
+import {GenerationLabels} from './generation_labels';
+import {GenerationLabelPosition} from './generation_lines';
 
 export function Chart(props: ChartProps) {
   const chartWrapper = useRef(new ChartWrapper());
@@ -56,6 +58,30 @@ export function Chart(props: ChartProps) {
     };
   }, []);
 
+  // Names of the generations, kept on the left of the screen: placed again
+  // at each frame, as the chart moves, zooms and animates.
+  const [labels, setLabels] = useState<GenerationLabelPosition[]>([]);
+  const showLabels = props.generationRows === GenerationRows.ALIGNED_LINES;
+  useEffect(() => {
+    if (!showLabels) {
+      setLabels([]);
+      return;
+    }
+    let frame = 0;
+    let last = '';
+    const tick = () => {
+      const next = chartWrapper.current.generationLabels(intl);
+      const key = JSON.stringify(next);
+      if (key !== last) {
+        last = key;
+        setLabels(next);
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [showLabels, intl]);
+
   useEffect(() => {
     const propsWithProcessedData: ChartProps = {...props, data: processedData};
     if (prevProps) {
@@ -77,6 +103,7 @@ export function Chart(props: ChartProps) {
         props.hideSex !== prevProps.hideSex ||
         props.occupations !== prevProps.occupations ||
         props.dateLabels !== prevProps.dateLabels ||
+        props.generationRows !== prevProps.generationRows ||
         props.titles !== prevProps.titles ||
         props.placeDisplay !== prevProps.placeDisplay ||
         props.placeCount !== prevProps.placeCount ||
@@ -126,6 +153,7 @@ export function Chart(props: ChartProps) {
       <svg id="chartSvg">
         <g id="chart" data-testid="chart" />
       </svg>
+      <GenerationLabels labels={labels} />
     </div>
   );
 }

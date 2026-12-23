@@ -160,8 +160,20 @@ function groupNodes(
   return [...groups.values()];
 }
 
+/** The rows of generations, from the top, when they are aligned. */
+export interface GenerationRow {
+  /** Generation counted from the top of the tree of this row (0, 1, …). */
+  generation: number;
+  top: number;
+  bottom: number;
+}
+
 export interface TopolaFullTreeLayout {
   nodes: LayoutNode[];
+  /** Set when the generations are aligned: one row per generation. */
+  rows?: GenerationRow[];
+  /** Generation of each node, counted like the rows (aligned layout only). */
+  generations?: Map<string, number>;
   links: {
     id: string;
     kind: 'parentChild' | 'additionalMarriage';
@@ -244,12 +256,23 @@ export async function computeTopolaFullTreeLayout(
   plugin: NodePlugin<CoreTheme>,
   theme: CoreTheme,
   measurer: TextMeasurer,
+  options: {alignGenerations?: boolean} = {},
 ): Promise<TopolaFullTreeLayout> {
   const graph = buildCoupleGraph(data);
   const groupOf = new Map<string, string>();
   graph.groups.forEach((group, i) =>
     group.forEach((id) => groupOf.set(id, `group:${i}`)),
   );
+  const generations = options.alignGenerations
+    ? layoutGenerations(data, graph)
+    : undefined;
+  // The nodes of a group are drawn in one row: the row of the oldest one.
+  graph.groups.forEach((group) => {
+    if (generations && group.length > 1) {
+      const gen = Math.min(...group.map((id) => generations.get(id) ?? 0));
+      group.forEach((id) => generations.set(id, gen));
+    }
+  });
   const measured = plugin.sizeNodes(
     graph.nodes.map((n) => ({
       nodeId: n.id,
@@ -269,6 +292,23 @@ export async function computeTopolaFullTreeLayout(
   /** Origin of each node inside its group. */
   const offset = new Map<string, Point>();
   const elkNodes: ElkNode[] = [];
+  /** Generation of each group, in the aligned layout. */
+  const groupGeneration = (members: string[]) =>
+    Math.min(...members.map((id) => generations?.get(id) ?? 0));
+  /** Height of the tallest person box of each generation. */
+  const tallest = new Map<number, number>();
+  if (generations) {
+    graph.groups.forEach((group) => {
+      const members = group.filter((id) => measured.has(id));
+      if (members.length) {
+        const gen = groupGeneration(members);
+        const seam = Math.max(
+          ...members.map((id) => measured.get(id)?.extents.alongBefore ?? 0),
+        );
+        tallest.set(gen, Math.max(tallest.get(gen) ?? 0, seam));
+      }
+    });
+  }
   graph.groups.forEach((group, i) => {
     const members = group.filter((id) => measured.has(id));
     if (!members.length) {
@@ -277,7 +317,14 @@ export async function computeTopolaFullTreeLayout(
     const sizes = members.map(
       (id) => (measured.get(id) as MeasuredNode).extents,
     );
-    const seam = Math.max(...sizes.map((e) => e.alongBefore));
+    const personHeight = Math.max(...sizes.map((e) => e.alongBefore));
+    const generation = generations ? groupGeneration(members) : 0;
+    // Aligned generations: room above the smaller boxes, so that the middle
+    // of every person box of a generation is on one line.
+    const padding = generations
+      ? ((tallest.get(generation) ?? personHeight) - personHeight) / 2
+      : 0;
+    const seam = personHeight + padding;
     const below = Math.max(...sizes.map((e) => e.alongAfter));
     let x = 0;
     const ports: ElkPort[] = [];
@@ -310,7 +357,14 @@ export async function computeTopolaFullTreeLayout(
       id: `group:${i}`,
       width: x,
       height: seam + below,
-      layoutOptions: {'elk.portConstraints': 'FIXED_POS'},
+      // Aligned generations: one layer per generation, from its position.
+      ...(generations
+        ? {x: generation * GENERATION_STEP, y: generation * GENERATION_STEP}
+        : {}),
+      layoutOptions: {
+        'elk.portConstraints': 'FIXED_POS',
+        ...(generations ? {'elk.alignment': 'TOP'} : {}),
+      },
       ports,
     });
   });
@@ -343,7 +397,15 @@ export async function computeTopolaFullTreeLayout(
   const elk = new ELK();
   const input: ElkNode = {
     id: 'root',
-    layoutOptions: LAYOUT_OPTIONS,
+    layoutOptions: generations
+      ? {
+          ...LAYOUT_OPTIONS,
+          'elk.layered.layering.strategy': 'INTERACTIVE',
+          'elk.layered.cycleBreaking.strategy': 'INTERACTIVE',
+          // One row of generations for the whole drawing, not one per tree.
+          'elk.separateConnectedComponents': 'false',
+        }
+      : LAYOUT_OPTIONS,
     children: elkNodes,
     edges,
   };
@@ -436,7 +498,81 @@ export async function computeTopolaFullTreeLayout(
     links,
     width: result.width || 0,
     height: result.height || 0,
+    ...(generations
+      ? alignedRows(nodes, generations, groupOf, groupPosition)
+      : {}),
   };
+}
+
+/** Far enough apart that ELK puts each generation in a layer of its own. */
+const GENERATION_STEP = 100000;
+
+/**
+ * The rows that ELK has made, one per layer, with the generation of most of
+ * their nodes. A family whose generation does not fit (a cousin married to
+ * someone of another generation) is put lower by ELK: it takes the
+ * generation of the row it is in.
+ */
+function alignedRows(
+  nodes: LayoutNode[],
+  generations: Map<string, number>,
+  groupOf: Map<string, string>,
+  groupPosition: Map<string, Point>,
+): {rows: GenerationRow[]; generations: Map<string, number>} {
+  const byLayer = new Map<number, LayoutNode[]>();
+  for (const node of nodes) {
+    const layerY = Math.round(
+      groupPosition.get(groupOf.get(node.id) || '')?.y ?? node.y,
+    );
+    byLayer.set(layerY, [...(byLayer.get(layerY) || []), node]);
+  }
+  const rows: GenerationRow[] = [];
+  const rowGenerations = new Map<string, number>();
+  for (const layerY of [...byLayer.keys()].sort((a, b) => a - b)) {
+    const layerNodes = byLayer.get(layerY) as LayoutNode[];
+    const count = new Map<number, number>();
+    for (const node of layerNodes) {
+      const gen = generations.get(node.id) ?? 0;
+      count.set(gen, (count.get(gen) ?? 0) + 1);
+    }
+    const generation = [...count.entries()].sort((a, b) => b[1] - a[1])[0][0];
+    layerNodes.forEach((node) => rowGenerations.set(node.id, generation));
+    const top = Math.min(...layerNodes.map((n) => n.y + n.bounds.y));
+    const bottom = Math.max(
+      ...layerNodes.map((n) => n.y + n.bounds.y + n.bounds.height),
+    );
+    // A layer that ELK has added for families pushed down: part of the
+    // generation above it, with no boundary in between.
+    const previous = rows[rows.length - 1];
+    if (previous?.generation === generation) {
+      previous.bottom = Math.max(previous.bottom, bottom);
+    } else {
+      rows.push({generation, top, bottom});
+    }
+  }
+  return {rows, generations: rowGenerations};
+}
+
+/**
+ * Generation of every node for the aligned layout: counted from the oldest
+ * generation of its tree (0), whoever is selected, so that the layout does
+ * not change with the selection.
+ */
+export function layoutGenerations(
+  data: ModelData,
+  graph: CoupleGraph,
+): Map<string, number> {
+  const neighbours = generationNeighbours(data, graph);
+  const result = new Map<string, number>();
+  for (const node of graph.nodes) {
+    if (result.has(node.id)) {
+      continue;
+    }
+    const component = generationsFrom(node.id, neighbours);
+    const min = Math.min(...component.values());
+    component.forEach((gen, id) => result.set(id, gen - min));
+  }
+  return result;
 }
 
 /**
@@ -449,7 +585,18 @@ export function nodeGenerations(
   graph: CoupleGraph,
   startIndi: string,
 ): Map<string, number> {
-  const neighbours = new Map<string, {id: string; delta: number}[]>();
+  const start = graph.home.get(startIndi)?.nodeId;
+  if (!start) {
+    return new Map();
+  }
+  return generationsFrom(start, generationNeighbours(data, graph));
+}
+
+type Neighbours = Map<string, {id: string; delta: number}[]>;
+
+/** Links between nodes: +1 to a child's node, -1 to a parents' node. */
+function generationNeighbours(data: ModelData, graph: CoupleGraph): Neighbours {
+  const neighbours: Neighbours = new Map();
   const add = (from: string, to: string, delta: number) => {
     const list = neighbours.get(from) || [];
     list.push({id: to, delta});
@@ -469,11 +616,15 @@ export function nodeGenerations(
     add(fromNodeId, toNodeId, 0);
     add(toNodeId, fromNodeId, 0);
   }
+  return neighbours;
+}
+
+/** Generations of the nodes reached from `start` (generation 0). */
+function generationsFrom(
+  start: string,
+  neighbours: Neighbours,
+): Map<string, number> {
   const result = new Map<string, number>();
-  const start = graph.home.get(startIndi)?.nodeId;
-  if (!start) {
-    return result;
-  }
   result.set(start, 0);
   const queue: {id: string; gen: number}[] = [{id: start, gen: 0}];
   for (let i = 0; i < queue.length; i++) {

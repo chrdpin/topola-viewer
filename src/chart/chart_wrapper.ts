@@ -18,6 +18,8 @@ import {
   ChartConfig,
   ClickInfo,
   createChart,
+  createDefaultLinkLayer,
+  Layer,
   LayoutNode,
   LayoutResult,
   Slot,
@@ -47,6 +49,7 @@ import {
   DateLabels,
   DEFAULT_FONT_FAMILY,
   ensureChartFontLoaded,
+  GenerationRows,
   getFontFamilyStack,
   Ids,
   Occupations,
@@ -56,6 +59,15 @@ import {
 import {ChartLook, chartLookCss} from '../theme/chart_look';
 import {ChartProps, ChartType} from './chart_types';
 import {createViewerDetailedPlugin} from './explicit_content';
+import {
+  drawGenerationLines,
+  generationLabel,
+  GenerationLabelPosition,
+  generationLinesCss,
+  Row,
+  rowColor,
+  sortRows,
+} from './generation_lines';
 import {createTransitConfig, TransitLabels, TransitTheme} from './transit_look';
 
 /** How much to zoom when using the +/- buttons. */
@@ -86,6 +98,50 @@ interface ScrollAnchor {
   y: number;
   /** Set when the click expanded a branch. */
   revealed?: Slot;
+}
+
+/** The rows of the generations of a Topola layout (generation 0: the root). */
+function layoutRows(nodes: readonly LayoutNode[]): Row[] {
+  const rows = new Map<number, Row>();
+  for (const node of nodes) {
+    const top = node.y + node.bounds.y;
+    const bottom = top + node.bounds.height;
+    const row = rows.get(node.generation);
+    rows.set(node.generation, {
+      generation: node.generation,
+      top: Math.min(row?.top ?? top, top),
+      bottom: Math.max(row?.bottom ?? bottom, bottom),
+    });
+  }
+  return [...rows.values()];
+}
+
+/**
+ * Layer behind the boxes: a coloured dashed line between the generations
+ * and their names on the left.
+ */
+function generationLinesLayer(): Layer<ViewerChartTheme> {
+  const left = (nodes: readonly LayoutNode[]) =>
+    Math.min(...nodes.map((n) => n.x + n.bounds.x));
+  const right = (nodes: readonly LayoutNode[]) =>
+    Math.max(...nodes.map((n) => n.x + n.bounds.x + n.bounds.width));
+  return {
+    id: 'generation-lines',
+    slot: 'back',
+    getCss: (scope) => generationLinesCss(scope),
+    render: (ctx) => {
+      const nodes = ctx.layout.nodes;
+      if (!nodes.length) {
+        return;
+      }
+      drawGenerationLines(
+        ctx.group,
+        layoutRows(nodes),
+        left(nodes),
+        right(nodes),
+      );
+    },
+  };
 }
 
 /** Converts a layout coordinate into the scrollable container's coordinates. */
@@ -339,6 +395,46 @@ export class ChartWrapper {
     };
   }
 
+  /**
+   * Where the names of the generations go on screen, from the top of the
+   * chart area, when their boundaries are shown.
+   */
+  generationLabels(intl: IntlShape): GenerationLabelPosition[] {
+    const props = this.latestProps;
+    const layout = this.lastLayout;
+    const parent = select('#svgContainer').node() as Element | null;
+    if (
+      !props ||
+      !layout ||
+      !parent ||
+      props.generationRows !== GenerationRows.ALIGNED_LINES ||
+      (props.chartType !== ChartType.Hourglass &&
+        props.chartType !== ChartType.Relatives)
+    ) {
+      return [];
+    }
+    const scale = zoomTransform(parent).k;
+    const [offsetX, offsetY] = viewMargin(parent);
+    const name = props.data.indis
+      .find((i) => i.id === props.selection.id)
+      ?.firstName?.split(' ')[0];
+    return sortRows(layoutRows(layout.nodes)).map((row, i) => {
+      const [, y] = toContainerPoint(
+        layout,
+        offsetX,
+        offsetY,
+        scale,
+        0,
+        (row.top + row.bottom) / 2,
+      );
+      return {
+        y: y - parent.scrollTop,
+        text: generationLabel(row.generation, intl, name),
+        color: rowColor(i),
+      };
+    });
+  }
+
   zoom(factor: number) {
     this.recenterOnFontLoad = false;
     const parent = select('#svgContainer') as Selection<
@@ -521,6 +617,11 @@ export class ChartWrapper {
       updateSvgSize: false,
       nodePlugin,
       schemes,
+      ...(props.generationRows === GenerationRows.ALIGNED_LINES
+        ? {
+            layers: [generationLinesLayer(), createDefaultLinkLayer()],
+          }
+        : {}),
       theme: {
         fontFamily,
         colorTarget,
