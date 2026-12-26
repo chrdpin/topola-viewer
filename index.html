@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    
+    <meta charset="utf-8">
+    <meta name="viewport" content="minimum-scale=1, initial-scale=1, width=device-width, shrink-to-fit=no">
+    <meta name="topola-static-url" content="{{ env `STATIC_URL` | html }}">
+    <link rel="icon" href="favicon.png" type="image/png"/>
+    <link rel="apple-touch-icon" href="apple-touch-icon.png"/>
+    <meta name="theme-color" content="#ffffff">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Arbre">
+    <title>Arbre familial</title>
+    <script>
+      // Applies the chosen look before the first paint, to avoid a flash.
+      try {
+        var root = document.documentElement;
+        var style = localStorage.getItem('arbre-style');
+        root.dataset.style = style === 'chaleureux' ? 'chaleureux' : 'moderne';
+        var mode = localStorage.getItem('arbre-mode');
+        if (mode !== 'light' && mode !== 'dark') {
+          mode = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        root.setAttribute('data-mantine-color-scheme', mode);
+      } catch (e) {}
+    </script>
+    <script type="module" crossorigin src="./assets/index-D4Eu434s.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-MZY25q3k.css">
+  <link rel="manifest" href="./manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="./registerSW.js"></script></head>
+  <body>
+    <noscript>
+      You need to enable JavaScript to run this app.
+    </noscript>
+    <div id="root"></div>
+  </body>
+</html>
