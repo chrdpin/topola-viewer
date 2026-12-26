@@ -57,6 +57,7 @@ import {
   Titles,
 } from '../sidepanel/config/config';
 import {ChartLook, chartLookCss} from '../theme/chart_look';
+import {isSmallScreen, SMALL_SCREEN_SCALE} from '../util/small_screen';
 import {ChartProps, ChartType} from './chart_types';
 import {createViewerDetailedPlugin} from './explicit_content';
 import {
@@ -807,6 +808,8 @@ export class ChartWrapper {
       }
     }
 
+    // The zoom may have been set before the first drawing (on a phone).
+    select('#chart').attr('transform', `scale(${scale})`);
     // Interrupt any in-flight viewport transition so rapid clicks stay synchronized.
     svg.interrupt();
     svg.style('margin', `${offsetY}px ${offsetX}px`);
@@ -893,6 +896,14 @@ export class ChartWrapper {
     }
 
     const isFirstMount = !this.chart;
+    if (isFirstMount && isSmallScreen()) {
+      // On a phone, the chart opens zoomed out: at full size, one box is
+      // almost as wide as the screen.
+      const parent = select('#svgContainer');
+      if (parent.node()) {
+        parent.property('__zoom', zoomIdentity.scale(SMALL_SCREEN_SCALE));
+      }
+    }
     const shouldAnimate =
       !isFirstMount &&
       !args.initialRender &&

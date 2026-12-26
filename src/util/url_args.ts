@@ -175,14 +175,14 @@ export function getArguments(
    * Determines whether the side panel should be shown taking into account the
    * URL parameter and the viewport size.
    *
-   * On mobile devices (max-width: 767px), the side panel is hidden by default.
+   * On mobile devices (max-width: 1023px), the side panel is hidden by default.
    * On tablet and desktop, the side panel is shown by default.
    */
   function getShowSidePanel() {
     if (
       typeof window !== 'undefined' &&
       window.matchMedia &&
-      window.matchMedia('(max-width: 767px)').matches
+      window.matchMedia('(max-width: 1023px)').matches
     ) {
       // On mobile, hide the side panel by default.
       return getParam('sidePanel') === 'true';

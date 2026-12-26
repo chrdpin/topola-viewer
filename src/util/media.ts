@@ -4,7 +4,7 @@ import {createMedia} from '@artsy/fresnel';
 const AppMedia = createMedia({
   breakpoints: {
     small: 320,
-    large: 768,
+    large: 1024,
   },
 });
 export const mediaStyles = AppMedia.createMediaStyle();

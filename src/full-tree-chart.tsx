@@ -62,6 +62,7 @@ import {
 } from './sidepanel/config/config';
 import {ChartLook, chartLookCss} from './theme/chart_look';
 import {IndiInfo} from './util/gedcom_util';
+import {SMALL_SCREEN_SCALE, isSmallScreen} from './util/small_screen';
 
 /**
  * Look of the person boxes: `hourglass` uses Topola's own boxes like the
@@ -356,7 +357,13 @@ export function FullTreeChart(props: FullTreeChartProps) {
       });
     zoomRef.current = zoomBehavior;
     select(svg).call(zoomBehavior);
-    select(svg).call(zoomBehavior.transform, fitTransform(svg, layoutSize));
+    // On a phone the whole tree would be a thin unreadable strip: start on
+    // the selected person instead ("See the whole tree" shows it all).
+    const start = isSmallScreen() && personBox(props.selection.id);
+    select(svg).call(
+      zoomBehavior.transform,
+      start ? personTransform(svg, start) : fitTransform(svg, layoutSize),
+    );
 
     if (!firstRenderDone.current) {
       firstRenderDone.current = true;
@@ -402,15 +409,10 @@ export function FullTreeChart(props: FullTreeChartProps) {
     if (!target) {
       return;
     }
-    const {width, height} = svg.getBoundingClientRect();
-    const transform = zoomIdentity.translate(
-      width / 2 - (target.x + target.width / 2),
-      height / 2 - (target.y + target.height / 2),
-    );
     select(svg)
       .transition()
       .duration(600)
-      .call(zoomBehavior.transform, transform);
+      .call(zoomBehavior.transform, personTransform(svg, target));
   }, [layoutSize?.width, layoutSize?.height, props.selection.id]);
 
   // Draw Topola's boxes. They are drawn by Topola's own plug-in, so they look
@@ -688,6 +690,18 @@ export function FullTreeChart(props: FullTreeChartProps) {
 }
 
 /** The view of the whole tree, centered, at most at its real size. */
+/** The view centered on a person's box, zoomed out a little on a phone. */
+function personTransform(svg: SVGSVGElement, target: Box) {
+  const {width, height} = svg.getBoundingClientRect();
+  const scale = isSmallScreen() ? SMALL_SCREEN_SCALE : 1;
+  return zoomIdentity
+    .translate(
+      width / 2 - (target.x + target.width / 2) * scale,
+      height / 2 - (target.y + target.height / 2) * scale,
+    )
+    .scale(scale);
+}
+
 function fitTransform(
   svg: SVGSVGElement,
   size: {width: number; height: number; minX: number},

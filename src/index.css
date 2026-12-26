@@ -201,6 +201,8 @@ ul {
 
 #root {
   height: 100%;
+  /* The visible height on phones, without the browser's bars. */
+  height: 100dvh;
   display: flex;
   flex-direction: column;
 }
@@ -723,6 +725,18 @@ div.zoom {
   display: flex;
 }
 
+/* A narrow computer window: the logo without the name, closer menus, so
+   that the search box still fits. */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .topbar-title-text {
+    display: none;
+  }
+
+  .topbar-item {
+    padding: 0 10px;
+  }
+}
+
 @media (max-width: 450px) {
   /* Hide the title from the top bar when the viewport is too small to display
      it alongside the search box. */
@@ -731,7 +745,7 @@ div.zoom {
   }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   #sidebar {
     background-color: var(--af-surface);
   }
@@ -770,8 +784,24 @@ div.zoom {
     min-height: unset;
   }
 
+  /* The chart ends above the bar with the name, not behind it. */
   #content #sidebar.very.thin ~ .pusher {
     width: 100%;
+    height: calc(100% - 42px);
+  }
+
+  /* Zoom buttons big enough for a finger. */
+  .zoom button {
+    width: 40px;
+    height: 40px;
+    line-height: 40px;
+    font-size: 24px;
+  }
+
+  /* Long menus scroll instead of running off the screen. */
+  .topbar-menu-dropdown {
+    max-height: calc(100dvh - 70px);
+    overflow-y: auto;
   }
 
   /* On small screens the search box takes the free space and shrinks so
