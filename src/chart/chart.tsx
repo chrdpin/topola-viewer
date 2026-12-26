@@ -1,7 +1,6 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
 import {GenerationRows, PlaceDisplay} from '../sidepanel/config/config';
-import {Media} from '../util/media';
 import {DEFAULT_PLACE_DISPLAY_COUNT, shortenPlace} from '../util/place_util';
 import {usePrevious} from '../util/previous-hook';
 import {ChartProps} from './chart_types';
@@ -136,7 +135,7 @@ export function Chart(props: ChartProps) {
 
   return (
     <div id="svgContainer">
-      <Media greaterThanOrEqual="large" className="zoom">
+      <div className="zoom">
         <button
           className="zoom-in"
           onClick={() => chartWrapper.current.zoom(ZOOM_FACTOR)}
@@ -149,7 +148,7 @@ export function Chart(props: ChartProps) {
         >
           −
         </button>
-      </Media>
+      </div>
       <svg id="chartSvg">
         <g id="chart" data-testid="chart" />
       </svg>

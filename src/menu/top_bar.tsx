@@ -320,7 +320,7 @@ export function TopBar(props: Props) {
     return (
       <span className="topbar-title">
         <Logo />
-        Arbre familial
+        <span className="topbar-title-text">Arbre familial</span>
       </span>
     );
   }
@@ -448,7 +448,7 @@ export function TopBar(props: Props) {
               <IconMenu2 size={22} />
             </div>
           </Menu.Target>
-          <Menu.Dropdown>
+          <Menu.Dropdown className="topbar-menu-dropdown">
             {fileMenus(ScreenSize.SMALL)}
             {chartMenus(ScreenSize.SMALL)}
             {googleDriveDisconnectMenu(ScreenSize.SMALL)}
