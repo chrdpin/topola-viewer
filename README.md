@@ -21,6 +21,7 @@ envoyé en ligne.
 - Dates écrites en toutes lettres (« Né le 8 janv. 1940 »), symboles en option
 - Thèmes Moderne et Chaleureux, mode clair ou sombre
 - Navigation libre, recherche avec retour à la personne précédente
+- Branches répétées (mariages entre cousins) affichées une seule fois, en option
 - Lignes pointillées pour les données peu sûres, que l'on peut masquer
 - Interface en français
 

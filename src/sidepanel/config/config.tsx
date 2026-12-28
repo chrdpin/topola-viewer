@@ -60,6 +60,17 @@ export enum GenerationRows {
   ALIGNED_LINES,
 }
 
+/**
+ * How often a branch is drawn that the selected person reaches by several
+ * ways, e.g. the common ancestors of two cousins who have married.
+ */
+export enum RepeatedBranches {
+  /** Once for each way. */
+  EVERY_TIME,
+  /** Once, with a sign to that place at the other ones. */
+  ONCE,
+}
+
 /** Whether to show all generations above/below the selected person. */
 export enum GenerationLimit {
   ALL,
@@ -173,6 +184,7 @@ export interface Config {
   dateLabels: DateLabels;
   reliability: Reliability;
   generationRows: GenerationRows;
+  repeatedBranches: RepeatedBranches;
   generationsUp: GenerationLimit;
   generationsUpCount: number;
   generationsDown: GenerationLimit;
@@ -192,6 +204,7 @@ export const DEFALUT_CONFIG: Config = {
   dateLabels: DateLabels.WORDS,
   reliability: Reliability.SHOW,
   generationRows: GenerationRows.FREE,
+  repeatedBranches: RepeatedBranches.EVERY_TIME,
   generationsUp: GenerationLimit.ALL,
   generationsUpCount: DEFAULT_GENERATION_LIMIT_COUNT,
   generationsDown: GenerationLimit.ALL,
@@ -300,6 +313,10 @@ export function argsToConfig(args: ParsedQuery<unknown>): Config {
     generationRows:
       GENERATION_ROWS_ARG.get(getParam('gr') ?? '') ??
       DEFALUT_CONFIG.generationRows,
+    repeatedBranches:
+      getParam('rb') === '1'
+        ? RepeatedBranches.ONCE
+        : DEFALUT_CONFIG.repeatedBranches,
     generationsUp:
       generationsUp !== undefined
         ? GenerationLimit.LIMITED
@@ -359,6 +376,7 @@ export function configToArgs(config: Config): ParsedQuery {
       : config.generationRows === GenerationRows.ALIGNED_LINES
         ? 'l'
         : null;
+  result.rb = config.repeatedBranches === RepeatedBranches.ONCE ? '1' : null;
   result.gu =
     config.generationsUp === GenerationLimit.LIMITED
       ? String(config.generationsUpCount)
@@ -862,6 +880,51 @@ export function ConfigPanel(props: {
                   <FormattedMessage
                     id="config.generationRows.ALIGNED_LINES"
                     defaultMessage="aligned, with their boundaries"
+                  />
+                }
+              />
+            </Stack>
+          </Radio.Group>
+        </div>
+
+        <div className="item" style={{padding: '0 15px 0 25px'}}>
+          <Text className="sub-header" size="xs" fw={700} tt="uppercase" mb={4}>
+            <FormattedMessage
+              id="config.repeatedBranches"
+              defaultMessage="Repeated branches"
+            />
+          </Text>
+          <Radio.Group
+            value={
+              props.config.repeatedBranches === RepeatedBranches.ONCE
+                ? 'once'
+                : 'every'
+            }
+            onChange={(val) =>
+              props.onChange({
+                repeatedBranches:
+                  val === 'once'
+                    ? RepeatedBranches.ONCE
+                    : RepeatedBranches.EVERY_TIME,
+              })
+            }
+          >
+            <Stack gap={4}>
+              <Radio
+                value="every"
+                label={
+                  <FormattedMessage
+                    id="config.repeatedBranches.EVERY_TIME"
+                    defaultMessage="shown every time"
+                  />
+                }
+              />
+              <Radio
+                value="once"
+                label={
+                  <FormattedMessage
+                    id="config.repeatedBranches.ONCE"
+                    defaultMessage="shown once, with a link"
                   />
                 }
               />

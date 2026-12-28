@@ -9,6 +9,7 @@ import {
   Occupations,
   PlaceDisplay,
   Reliability,
+  RepeatedBranches,
   Sex,
   Titles,
 } from '../sidepanel/config/config';
@@ -47,6 +48,8 @@ export interface ChartProps {
   /** Whether less reliable data is drawn with dashes. */
   reliability?: Reliability;
   generationRows?: GenerationRows;
+  /** Whether branches reached by several ways are drawn each time. */
+  repeatedBranches?: RepeatedBranches;
   titles?: Titles;
   placeDisplay?: PlaceDisplay;
   placeCount?: number;
