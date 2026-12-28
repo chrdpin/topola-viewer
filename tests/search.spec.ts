@@ -1,4 +1,4 @@
-import {expect, test} from '@playwright/test';
+import {expect, Page, test} from '@playwright/test';
 import {setupGedcomRoute} from './helpers';
 
 test.describe('Search functionality and global shortcut', () => {
@@ -60,39 +60,39 @@ test.describe('Search functionality and global shortcut', () => {
     await expect(page.locator('.results')).toContainText('Chike');
   });
 
-  test('Collision safety: Typing "/" inside an active modal input types "/" and does not trigger shortcut', async ({
+  test('Collision safety: Typing "/" inside another field does not trigger shortcut', async ({
     page,
   }) => {
-    await page.goto('/#/view?url=https://example.org/family.ged');
+    await page.goto('/#/view?url=https://example.org/family.ged&gu=3');
+    await page.getByText('Settings', {exact: true}).click();
 
-    await page.getByText('Open', {exact: true}).click();
-    await page.getByText('Load from URL').click();
+    const countInput = page.locator('form.details input[type="number"]');
+    await countInput.focus();
+    await page.keyboard.press('/');
 
-    const modalInput = page.getByPlaceholder('https://');
-    await expect(modalInput).toBeVisible();
-    await expect(modalInput).toBeFocused();
-
-    await page.keyboard.type('http://test/data');
-    await expect(modalInput).toHaveValue('http://test/data');
-
-    const searchInput = page.getByPlaceholder('Search for people', {
-      exact: false,
-    });
-    await expect(searchInput).not.toBeFocused();
+    await expect(countInput).toBeFocused();
   });
 
-  test('Modal safety: Pressing "/" while a modal is open does not steal focus even if modal input is blurred', async ({
+  /** Opens the dialog that asks before removing a photo. */
+  async function openPhotoDialog(page: Page) {
+    await page.goto('/');
+    await page.setInputFiles('#fileInput', 'src/datasource/testdata/test.ged');
+    await expect(page.locator('#content')).toContainText('Bonifacy');
+    await page
+      .getByTestId('person-media-input')
+      .setInputFiles('src/datasource/testdata/topola.jpg');
+    await page
+      .getByTestId('person-media')
+      .getByRole('button', {name: 'Remove'})
+      .click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+  }
+
+  test('Modal safety: Pressing "/" while a modal is open does not steal focus even if nothing in it has the focus', async ({
     page,
   }) => {
-    await page.goto('/#/view?url=https://example.org/family.ged');
-
-    await page.getByText('Open', {exact: true}).click();
-    await page.getByText('Load from URL').click();
-
-    const modalInput = page.getByPlaceholder('https://');
-    await expect(modalInput).toBeVisible();
-    await expect(modalInput).toBeFocused();
-    await modalInput.blur();
+    await openPhotoDialog(page);
+    await page.evaluate(() => (document.activeElement as HTMLElement)?.blur());
 
     await page.keyboard.press('/');
 
@@ -105,19 +105,16 @@ test.describe('Search functionality and global shortcut', () => {
   test('Form control protection: Pressing "/" while focused on a button does not steal focus', async ({
     page,
   }) => {
-    await page.goto('/#/view?url=https://example.org/family.ged');
-
-    await page.getByText('Open', {exact: true}).click();
-    await page.getByText('Load from URL').click();
-
-    await expect(page.getByPlaceholder('https://')).toBeFocused();
-    const cancelButton = page.getByRole('button', {name: 'Cancel'});
-    await cancelButton.focus();
-    await expect(cancelButton).toBeFocused();
+    await openPhotoDialog(page);
+    const removeButton = page
+      .getByRole('dialog')
+      .getByRole('button', {name: 'Remove'});
+    await removeButton.focus();
+    await expect(removeButton).toBeFocused();
 
     await page.keyboard.press('/');
 
-    await expect(cancelButton).toBeFocused();
+    await expect(removeButton).toBeFocused();
     const searchInput = page.getByPlaceholder('Search for people', {
       exact: false,
     });

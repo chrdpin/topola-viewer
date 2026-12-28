@@ -53,6 +53,7 @@ import {
   getFontFamilyStack,
   Ids,
   Occupations,
+  Reliability,
   Sex,
   Titles,
 } from '../sidepanel/config/config';
@@ -333,15 +334,18 @@ export function buildSchemes(
   colors: ChartColors | undefined,
   graph: ModelGraph,
   look?: ChartLook,
+  reliability?: Reliability,
 ): StyleScheme[] {
+  // Dashes and faded boxes of the data with a low QUAY.
+  const quay = reliability === Reliability.HIDE ? [] : [quayScheme(graph)];
   switch (colors) {
     case ChartColors.NO_COLOR:
-      return [quayScheme(graph)];
+      return quay;
     case ChartColors.COLOR_BY_SEX:
-      return [sexScheme(graph, look?.sexPalette), quayScheme(graph)];
+      return [sexScheme(graph, look?.sexPalette), ...quay];
     case ChartColors.COLOR_BY_GENERATION:
     default:
-      return [generationScheme(look?.generationPalette), quayScheme(graph)];
+      return [generationScheme(look?.generationPalette), ...quay];
   }
 }
 
@@ -610,7 +614,12 @@ export class ChartWrapper {
       props.fontFamily ?? DEFAULT_FONT_FAMILY,
     );
     const colorTarget = props.colorTarget ?? 'background';
-    const schemes = buildSchemes(props.colors, graph, props.look);
+    const schemes = buildSchemes(
+      props.colors,
+      graph,
+      props.look,
+      props.reliability,
+    );
 
     if (props.chartType === ChartType.Fancy) {
       const fancy = createFancyConfig({

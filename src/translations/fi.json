@@ -1,7 +1,6 @@
 {
   "menu.open": "Avaa",
   "menu.open_file": "Avaa tiedosto",
-  "menu.load_from_url": "Lataa URL-osoitteesta",
   "menu.select_wikitree_id": "Valitse WikiTree-tunnus",
   "menu.print": "Tulosta",
   "menu.download": "Lataa",
@@ -35,10 +34,6 @@
   "whats_new.title": "Mitä uutta tässä versiossa on?",
   "intro.privacy": "Tietosuoja",
   "intro.privacy_note": "Kun käytät \"Avaa tiedosto\" -vaihtoehtoa, tämä sivusto ei lähetä tietojasi minnekään eivätkä levyltä ladatut tiedostot poistu tietokoneeltasi. Kun käytät \"Lataa URL-osoitteesta\" -vaihtoehtoa, tiedot kulkevat {link}-palvelun kautta selaimen sivustojen välisen latauksen rajoitusten (CORS) kiertämiseksi.",
-  "load_from_url.title": "Lataa URL-osoitteesta",
-  "load_from_url.comment": "URL-osoitteen tiedot ladataan palvelun {link} kautta CORS-ongelmien välttämiseksi.",
-  "load_from_url.cancel": "Peruuta",
-  "load_from_url.load": "Lataa",
   "select_wikitree_id.title": "Valitse WikiTree-tunnus",
   "select_wikitree_id.comment": "Syötä {wikiTreeLink}-profiilitunnus. Esimerkkejä: {example1}, {example2}.",
   "select_wikitree_id.cancel": "Peruuta",

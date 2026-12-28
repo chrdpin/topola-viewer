@@ -1,7 +1,6 @@
 {
   "menu.open": "Öppna",
   "menu.open_file": "Öppna fil",
-  "menu.load_from_url": "Öppna URL",
   "menu.select_wikitree_id": "Välj WikiTree ID",
   "menu.print": "Skriv ut",
   "menu.download": "Ladda ner",
@@ -33,10 +32,6 @@
   "whats_new.title": "Vad är nytt i denna version!",
   "intro.privacy": "Integritet",
   "intro.privacy_note": "När du använder funktionen \"Öppna fil\" skickas dina data inte någonstans och förblir på din dator. När du använder funktionen \"Öppna URL\" skickas data från den angivna adressen via tjänsten {link} för att möjliggöra inläsning av data från en annan domän (CORS).",
-  "load_from_url.title": "Öppna från URL",
-  "load_from_url.comment": "Data från den angivna URL:en kommer att laddas via tjänsten {link} för att undvika CORS-problem.",
-  "load_from_url.cancel": "Avbryt",
-  "load_from_url.load": "Öppna",
   "select_wikitree_id.title": "Ange WikiTree ID",
   "select_wikitree_id.comment": "Ange profil-ID {wikiTreeLink}. Exempel: {example1}, {example2}",
   "select_wikitree_id.cancel": "Avbryt",

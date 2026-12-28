@@ -1,7 +1,6 @@
 {
   "menu.open": "Abrir",
   "menu.open_file": "Abrir arquivo",
-  "menu.load_from_url": "Carregar de URL",
   "menu.select_wikitree_id": "Selecionar ID do WikiTree",
   "menu.print": "Imprimir",
   "menu.download": "Baixar",
@@ -35,10 +34,6 @@
   "whats_new.title": "O que há de novo nesta versão?",
   "intro.privacy": "Privacidade",
   "intro.privacy_note": "Ao usar a opção \"Abrir arquivo\", este site não envia seus dados para lugar nenhum e os arquivos carregados do disco não saem do seu computador. Ao usar \"Carregar de URL\", os dados passam pelo serviço {link} para contornar restrições de carregamento entre sites no navegador (CORS).",
-  "load_from_url.title": "Carregar de URL",
-  "load_from_url.comment": "Os dados da URL serão carregados através de {link} para evitar problemas de CORS.",
-  "load_from_url.cancel": "Cancelar",
-  "load_from_url.load": "Carregar",
   "select_wikitree_id.title": "Selecionar ID do WikiTree",
   "select_wikitree_id.comment": "Digite um ID de perfil do {wikiTreeLink}. Exemplos: {example1}, {example2}.",
   "select_wikitree_id.cancel": "Cancelar",

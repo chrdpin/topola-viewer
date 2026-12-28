@@ -102,6 +102,7 @@ export function Chart(props: ChartProps) {
         props.hideSex !== prevProps.hideSex ||
         props.occupations !== prevProps.occupations ||
         props.dateLabels !== prevProps.dateLabels ||
+        props.reliability !== prevProps.reliability ||
         props.generationRows !== prevProps.generationRows ||
         props.titles !== prevProps.titles ||
         props.placeDisplay !== prevProps.placeDisplay ||

@@ -8,6 +8,7 @@ import {
   Ids,
   Occupations,
   PlaceDisplay,
+  Reliability,
   Sex,
   Titles,
 } from '../sidepanel/config/config';
@@ -43,6 +44,8 @@ export interface ChartProps {
   hideSex?: Sex;
   occupations?: Occupations;
   dateLabels?: DateLabels;
+  /** Whether less reliable data is drawn with dashes. */
+  reliability?: Reliability;
   generationRows?: GenerationRows;
   titles?: Titles;
   placeDisplay?: PlaceDisplay;

@@ -386,8 +386,8 @@ Checks the landing page layout, menu items, and basic static DOM presence:
 - **Assertions**:
   - Verifies that the main intro landing text content (specifically checking for
     the presence of `'Examples'`) is visible on the page.
-  - Asserts that core action buttons in the menu (exact text `'Open file'` and
-    `'Load from URL'`) are properly rendered and visible to the user.
+  - Asserts that the core action button in the menu (exact text `'Open file'`)
+    is properly rendered and visible to the user.
 
 ##### 2. Chart View Test (`tests/chart_view.spec.ts`)
 

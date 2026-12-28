@@ -1,7 +1,6 @@
 {
   "menu.open": "Открыть",
   "menu.open_file": "Открыть файл",
-  "menu.load_from_url": "Открыть URL",
   "menu.select_wikitree_id": "Выберите WikiTree ID",
   "menu.print": "Печать",
   "menu.download": "Скачать",
@@ -34,10 +33,6 @@
   "whats_new.title": "Что нового в этой версии?",
   "intro.privacy": "Конфиденциальность",
   "intro.privacy_note": "При использовании функции \"Открыть файл\" Ваши данные никуда не отправляются и остаются на Вашем компьютере. При использовании функции \"Открыть URL\" данные с указанного адреса отправляются службой {link} на включение загрузки данных из другого домена (CORS).",
-  "load_from_url.title": "Открыть с адреса URL",
-  "load_from_url.comment": "Данные с указанного адреса URL будут загружены через службу {link}, чтобы избежать проблем CORS.",
-  "load_from_url.cancel": "Отменить",
-  "load_from_url.load": "Открыть",
   "select_wikitree_id.title": "Введите идентификатор WikiTree",
   "select_wikitree_id.comment": "Введите идентификатор профиля {wikiTreeLink}. Примеры: {example1}, {example2}",
   "select_wikitree_id.cancel": "Отмена",

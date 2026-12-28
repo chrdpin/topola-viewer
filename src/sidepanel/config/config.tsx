@@ -44,6 +44,12 @@ export enum DateLabels {
   SYMBOLS,
 }
 
+/** Whether less reliable data (QUAY of the sources) is drawn with dashes. */
+export enum Reliability {
+  HIDE,
+  SHOW,
+}
+
 /** How the rows of generations are drawn (hourglass look). */
 export enum GenerationRows {
   /** As the layout places them. */
@@ -165,6 +171,7 @@ export interface Config {
   occupations: Occupations;
   titles: Titles;
   dateLabels: DateLabels;
+  reliability: Reliability;
   generationRows: GenerationRows;
   generationsUp: GenerationLimit;
   generationsUpCount: number;
@@ -183,6 +190,7 @@ export const DEFALUT_CONFIG: Config = {
   occupations: Occupations.HIDE,
   titles: Titles.HIDE,
   dateLabels: DateLabels.WORDS,
+  reliability: Reliability.SHOW,
   generationRows: GenerationRows.FREE,
   generationsUp: GenerationLimit.ALL,
   generationsUpCount: DEFAULT_GENERATION_LIMIT_COUNT,
@@ -231,6 +239,11 @@ PLACE_ARG.forEach((v, k) => PLACE_ARG_INVERSE.set(v, k));
 const DATE_LABELS_ARG = new Map<string, DateLabels>([
   ['w', DateLabels.WORDS],
   ['s', DateLabels.SYMBOLS],
+]);
+
+const RELIABILITY_ARG = new Map<string, Reliability>([
+  ['h', Reliability.HIDE],
+  ['s', Reliability.SHOW],
 ]);
 
 const GENERATION_ROWS_ARG = new Map<string, GenerationRows>([
@@ -282,6 +295,8 @@ export function argsToConfig(args: ParsedQuery<unknown>): Config {
     titles: TITLES_ARG.get(getParam('t') ?? '') ?? DEFALUT_CONFIG.titles,
     dateLabels:
       DATE_LABELS_ARG.get(getParam('dl') ?? '') ?? DEFALUT_CONFIG.dateLabels,
+    reliability:
+      RELIABILITY_ARG.get(getParam('q') ?? '') ?? DEFALUT_CONFIG.reliability,
     generationRows:
       GENERATION_ROWS_ARG.get(getParam('gr') ?? '') ??
       DEFALUT_CONFIG.generationRows,
@@ -337,6 +352,7 @@ export function configToArgs(config: Config): ParsedQuery {
       ? (TITLES_ARG_INVERSE.get(config.titles) ?? null)
       : null;
   result.dl = config.dateLabels === DateLabels.SYMBOLS ? 's' : null;
+  result.q = config.reliability === Reliability.HIDE ? 'h' : null;
   result.gr =
     config.generationRows === GenerationRows.ALIGNED
       ? 'a'
@@ -760,6 +776,47 @@ export function ConfigPanel(props: {
                   <FormattedMessage
                     id="config.dateLabels.SYMBOLS"
                     defaultMessage="symbols (* born, + died, ⚭ married)"
+                  />
+                }
+              />
+            </Stack>
+          </Radio.Group>
+        </div>
+
+        <div className="item" style={{padding: '0 15px 0 25px'}}>
+          <Text className="sub-header" size="xs" fw={700} tt="uppercase" mb={4}>
+            <FormattedMessage
+              id="config.reliability"
+              defaultMessage="Uncertain data"
+            />
+          </Text>
+          <Radio.Group
+            value={
+              props.config.reliability === Reliability.HIDE ? 'hide' : 'show'
+            }
+            onChange={(val) =>
+              props.onChange({
+                reliability:
+                  val === 'hide' ? Reliability.HIDE : Reliability.SHOW,
+              })
+            }
+          >
+            <Stack gap={4}>
+              <Radio
+                value="show"
+                label={
+                  <FormattedMessage
+                    id="config.reliability.SHOW"
+                    defaultMessage="with dashed lines"
+                  />
+                }
+              />
+              <Radio
+                value="hide"
+                label={
+                  <FormattedMessage
+                    id="config.reliability.HIDE"
+                    defaultMessage="like the rest"
                   />
                 }
               />
