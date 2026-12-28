@@ -200,6 +200,7 @@ export function ViewPage() {
         dateLabels={config.dateLabels}
         reliability={config.reliability}
         generationRows={config.generationRows}
+        repeatedBranches={config.repeatedBranches}
         titles={config.titles}
         placeDisplay={config.place}
         placeCount={config.placeCount}

@@ -887,6 +887,17 @@ div.zoom {
   }
 }
 
+/* The box where a repeated branch is drawn, after a click on its sign. */
+@keyframes branch-target {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+#chart .branch-target {
+  animation: branch-target 0.6s ease-in-out 0.5s 3;
+}
+
 /* "Whole tree" chart */
 #fullTreeContainer {
   flex: 1 1 auto;

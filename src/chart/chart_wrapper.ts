@@ -19,6 +19,7 @@ import {
   ClickInfo,
   createChart,
   createDefaultLinkLayer,
+  ExpanderKey,
   Layer,
   LayoutNode,
   LayoutResult,
@@ -54,6 +55,7 @@ import {
   Ids,
   Occupations,
   Reliability,
+  RepeatedBranches,
   Sex,
   Titles,
 } from '../sidepanel/config/config';
@@ -70,6 +72,12 @@ import {
   rowColor,
   sortRows,
 } from './generation_lines';
+import {
+  planRepeatedBranches,
+  RepeatedBranch,
+  RepeatedBranchesPlan,
+} from './repeated_branches';
+import {repeatedBranchesLayer} from './repeated_layer';
 import {Box, cullTexts, oncePerFrame} from './text_culling';
 import {createTransitConfig, TransitLabels, TransitTheme} from './transit_look';
 
@@ -408,9 +416,14 @@ export class ChartWrapper {
   private lastData?: ModelData;
   private lastChartType?: ChartType;
   private lastStartIndi?: string;
+  private lastRepeatedBranches?: RepeatedBranches;
   private latestProps?: ChartProps;
   private lastLayout?: LayoutResult;
-  private collapsed = new Set<`${string}:${Slot}`>();
+  private collapsed = new Set<ExpanderKey>();
+  /** The branches drawn only once, if the setting asks for it. */
+  private repeatedPlan?: RepeatedBranchesPlan;
+  /** Buttons used while the repeated branches are drawn only once. */
+  private toggled = new Set<string>();
   /** Whether the next layout should scroll the start person into view. */
   private resetPositionOnLayout = false;
   /**
@@ -492,11 +505,35 @@ export class ChartWrapper {
     }
   };
 
+  /** Whether the repeated branches are drawn only once. */
+  private drawsBranchesOnce(props: ChartProps): boolean {
+    return (
+      props.repeatedBranches === RepeatedBranches.ONCE &&
+      (props.chartType === ChartType.Hourglass ||
+        props.chartType === ChartType.Relatives)
+    );
+  }
+
   private viewState(props: ChartProps): ViewState {
+    this.repeatedPlan =
+      this.graph && this.drawsBranchesOnce(props)
+        ? planRepeatedBranches(this.graph, {
+            startIndi: props.selection.id,
+            maxUp: props.generationsUp,
+            maxDown: props.generationsDown,
+            toggled: this.toggled,
+            relatives: props.chartType === ChartType.Relatives,
+          })
+        : undefined;
     return {
       startIndi: props.selection.id,
       baseGeneration: props.selection.generation,
-      collapsed: this.collapsed,
+      // In the chart of the relatives, the other branches have buttons that
+      // the plan does not know.
+      collapsed: new Set([
+        ...this.collapsed,
+        ...(this.repeatedPlan?.collapsed ?? []),
+      ]),
     };
   }
 
@@ -559,6 +596,7 @@ export class ChartWrapper {
   /** Expands all the collapsed branches, from the next render. */
   expandAll() {
     this.collapsed.clear();
+    this.toggled.clear();
   }
 
   private captureScrollAnchor(
@@ -619,9 +657,15 @@ export class ChartWrapper {
     if (!this.chart || !this.latestProps) {
       return;
     }
-    const key: `${string}:${Slot}` = `${nodeId}:${slot}`;
-    const expanding = this.collapsed.has(key);
-    if (expanding) {
+    const key: ExpanderKey = `${nodeId}:${slot}`;
+    const stableKey = this.repeatedPlan?.stableKeys.get(key);
+    const expanding =
+      this.collapsed.has(key) || !!this.repeatedPlan?.collapsed.has(key);
+    if (stableKey !== undefined) {
+      if (!this.toggled.delete(stableKey)) {
+        this.toggled.add(stableKey);
+      }
+    } else if (expanding) {
       this.collapsed.delete(key);
     } else {
       this.collapsed.add(key);
@@ -633,6 +677,50 @@ export class ChartWrapper {
       this.latestProps.chartType !== ChartType.Fancy;
     this.chart.patchConfig({animate: shouldAnimate});
     this.chart.update(this.viewState(this.latestProps));
+  };
+
+  /**
+   * Goes to the place where a repeated branch is drawn. If that place is
+   * folded away, the branch is opened here instead.
+   */
+  private showRepeatedBranch = ({nodeId, slot, targetId}: RepeatedBranch) => {
+    const layout = this.lastLayout;
+    const target = layout?.nodes.find((node) => node.id === targetId);
+    const parent = document.getElementById('svgContainer');
+    if (!layout || !target || !parent) {
+      this.handleExpanderClick({nodeId, slot});
+      return;
+    }
+    this.recenterOnFontLoad = false;
+    const {x, y, width, height} = target.bounds;
+    // Around the chart, the margin is half the screen: scrolling to a point of
+    // the chart puts it in the middle. A transition of the zoom would be
+    // stopped by the scrolling that it causes.
+    const {k} = zoomTransform(parent);
+    const left = interpolateNumber(
+      parent.scrollLeft,
+      (layout.origin[0] + target.x + x + width / 2) * k,
+    );
+    const top = interpolateNumber(
+      parent.scrollTop,
+      (layout.origin[1] + target.y + y + height / 2) * k,
+    );
+    select('#chartSvg')
+      .transition('repeated-branch')
+      .duration(600)
+      .tween('scroll', () => (t: number) => {
+        parent.scrollLeft = left(t);
+        parent.scrollTop = top(t);
+      });
+    // Blinks, to be found among the other boxes.
+    document.querySelectorAll('#chart g.node').forEach((element) => {
+      element.classList.remove('branch-target');
+      if (element.getAttribute('data-node-id') === targetId) {
+        // Reading a size starts the animation again after a second click.
+        element.getBoundingClientRect();
+        element.classList.add('branch-target');
+      }
+    });
   };
 
   /** In the transit map, clicking a marriage folds or unfolds its children. */
@@ -727,11 +815,28 @@ export class ChartWrapper {
       updateSvgSize: false,
       nodePlugin,
       schemes,
-      ...(props.generationRows === GenerationRows.ALIGNED_LINES
-        ? {
-            layers: [generationLinesLayer(), createDefaultLinkLayer()],
-          }
-        : {}),
+      layers: [
+        ...(props.generationRows === GenerationRows.ALIGNED_LINES
+          ? [generationLinesLayer(), createDefaultLinkLayer()]
+          : []),
+        ...(this.drawsBranchesOnce(props)
+          ? [
+              repeatedBranchesLayer<ViewerChartTheme>({
+                getRepeated: () => this.repeatedPlan?.repeated ?? [],
+                label: intl.formatMessage({
+                  id: 'chart.repeated.label',
+                  defaultMessage: 'see',
+                }),
+                tooltip: intl.formatMessage({
+                  id: 'chart.repeated.tooltip',
+                  defaultMessage:
+                    'This branch is already drawn somewhere else: go there',
+                }),
+                onClick: this.showRepeatedBranch,
+              }),
+            ]
+          : []),
+      ],
       theme: {
         fontFamily,
         colorTarget,
@@ -935,9 +1040,11 @@ export class ChartWrapper {
 
     if (
       this.lastChartType !== props.chartType ||
-      this.lastStartIndi !== props.selection.id
+      this.lastStartIndi !== props.selection.id ||
+      this.lastRepeatedBranches !== props.repeatedBranches
     ) {
-      this.collapsed.clear();
+      this.expandAll();
+      this.lastRepeatedBranches = props.repeatedBranches;
       this.lastChartType = props.chartType;
       this.lastStartIndi = props.selection.id;
     }

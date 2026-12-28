@@ -22,6 +22,7 @@ import {
   Occupations,
   PlaceDisplay,
   Reliability,
+  RepeatedBranches,
   Sex,
   Titles,
 } from '../sidepanel/config/config';
@@ -148,6 +149,7 @@ describe('url_args', () => {
         dateLabels: DateLabels.WORDS,
         reliability: Reliability.SHOW,
         generationRows: GenerationRows.FREE,
+        repeatedBranches: RepeatedBranches.EVERY_TIME,
         generationsUp: GenerationLimit.ALL,
         generationsUpCount: 3,
         generationsDown: GenerationLimit.ALL,
@@ -324,6 +326,7 @@ describe('url_args', () => {
         dateLabels: DateLabels.WORDS,
         reliability: Reliability.SHOW,
         generationRows: GenerationRows.FREE,
+        repeatedBranches: RepeatedBranches.EVERY_TIME,
         generationsUp: GenerationLimit.ALL,
         generationsUpCount: 3,
         generationsDown: GenerationLimit.ALL,

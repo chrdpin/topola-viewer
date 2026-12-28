@@ -8,6 +8,7 @@ import {
   getGenerationsUp,
   Occupations,
   Reliability,
+  RepeatedBranches,
   Titles,
 } from './config';
 
@@ -46,6 +47,18 @@ describe('configToArgs', () => {
     expect(configToArgs(config).q).toBe('h');
     expect(argsToConfig({q: 'h'}).reliability).toBe(Reliability.HIDE);
     expect(argsToConfig({}).reliability).toBe(Reliability.SHOW);
+  });
+
+  it('writes the repeated branches to the URL only when shown once', () => {
+    expect(configToArgs(DEFALUT_CONFIG).rb).toBeNull();
+    const config = {
+      ...DEFALUT_CONFIG,
+      repeatedBranches: RepeatedBranches.ONCE,
+    };
+    expect(configToArgs(config).rb).toBe('1');
+    expect(argsToConfig({rb: '1'}).repeatedBranches).toBe(
+      RepeatedBranches.ONCE,
+    );
   });
 
   it('returns undefined generation limits when set to ALL', () => {

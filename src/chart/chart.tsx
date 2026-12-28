@@ -115,6 +115,7 @@ export function Chart(props: ChartProps) {
         props.dateLabels !== prevProps.dateLabels ||
         props.reliability !== prevProps.reliability ||
         props.generationRows !== prevProps.generationRows ||
+        props.repeatedBranches !== prevProps.repeatedBranches ||
         props.titles !== prevProps.titles ||
         props.placeDisplay !== prevProps.placeDisplay ||
         props.placeCount !== prevProps.placeCount ||
