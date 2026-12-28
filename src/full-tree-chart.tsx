@@ -382,6 +382,31 @@ export function FullTreeChart(props: FullTreeChartProps) {
     };
   }, [layoutSize?.width, layoutSize?.height, layoutSize?.minX]);
 
+  // When the chart area changes size, e.g. when a phone is turned or the side
+  // panel is opened, what was in the middle of the screen stays there.
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) {
+      return;
+    }
+    let {clientWidth: width, clientHeight: height} = svg;
+    const observer = new ResizeObserver(() => {
+      const dx = (svg.clientWidth - width) / 2;
+      const dy = (svg.clientHeight - height) / 2;
+      width = svg.clientWidth;
+      height = svg.clientHeight;
+      const t = transformRef.current;
+      if (t && zoomRef.current && (dx || dy)) {
+        select(svg).call(
+          zoomRef.current.transform,
+          zoomIdentity.translate(t.x + dx, t.y + dy).scale(t.k),
+        );
+      }
+    });
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, [!layoutSize]);
+
   // "Whole tree" button: back to the view of the whole tree.
   useEffect(() => {
     const svg = svgRef.current;

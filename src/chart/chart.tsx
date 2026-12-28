@@ -4,7 +4,7 @@ import {GenerationRows, PlaceDisplay} from '../sidepanel/config/config';
 import {DEFAULT_PLACE_DISPLAY_COUNT, shortenPlace} from '../util/place_util';
 import {usePrevious} from '../util/previous-hook';
 import {ChartProps} from './chart_types';
-import {ChartWrapper, ZOOM_FACTOR} from './chart_wrapper';
+import {ChartWrapper, keepMiddleOnResize, ZOOM_FACTOR} from './chart_wrapper';
 import {GenerationLabels} from './generation_labels';
 import {GenerationLabelPosition} from './generation_lines';
 
@@ -55,6 +55,17 @@ export function Chart(props: ChartProps) {
     return () => {
       wrapper.dispose();
     };
+  }, []);
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) {
+      return;
+    }
+    const observer = new ResizeObserver(keepMiddleOnResize);
+    observer.observe(container);
+    return () => observer.disconnect();
   }, []);
 
   // Names of the generations, kept on the left of the screen: placed again
@@ -135,7 +146,7 @@ export function Chart(props: ChartProps) {
   });
 
   return (
-    <div id="svgContainer">
+    <div id="svgContainer" ref={containerRef}>
       <div className="zoom">
         <button
           className="zoom-in"
