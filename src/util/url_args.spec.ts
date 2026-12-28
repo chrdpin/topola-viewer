@@ -21,6 +21,7 @@ import {
   Ids,
   Occupations,
   PlaceDisplay,
+  Reliability,
   Sex,
   Titles,
 } from '../sidepanel/config/config';
@@ -145,6 +146,7 @@ describe('url_args', () => {
         occupations: Occupations.HIDE,
         titles: Titles.HIDE,
         dateLabels: DateLabels.WORDS,
+        reliability: Reliability.SHOW,
         generationRows: GenerationRows.FREE,
         generationsUp: GenerationLimit.ALL,
         generationsUpCount: 3,
@@ -320,6 +322,7 @@ describe('url_args', () => {
         occupations: Occupations.SHOW,
         titles: Titles.SHOW,
         dateLabels: DateLabels.WORDS,
+        reliability: Reliability.SHOW,
         generationRows: GenerationRows.FREE,
         generationsUp: GenerationLimit.ALL,
         generationsUpCount: 3,

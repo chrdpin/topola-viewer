@@ -164,6 +164,7 @@ export function ViewPage() {
           hideSex={config.sex}
           occupations={config.occupations}
           dateLabels={config.dateLabels}
+          reliability={config.reliability}
           generationRows={config.generationRows}
           titles={config.titles}
           fitRequest={fitRequest}
@@ -197,6 +198,7 @@ export function ViewPage() {
         hideSex={config.sex}
         occupations={config.occupations}
         dateLabels={config.dateLabels}
+        reliability={config.reliability}
         generationRows={config.generationRows}
         titles={config.titles}
         placeDisplay={config.place}

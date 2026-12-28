@@ -1,7 +1,6 @@
 {
   "menu.open": "Megnyitás",
   "menu.open_file": "Fájl megnyitása",
-  "menu.load_from_url": "Betöltés URL-ről",
   "menu.select_wikitree_id": "WikiTree-azonosító megadása",
   "menu.print": "Nyomtatás",
   "menu.download": "Letöltés",
@@ -35,10 +34,6 @@
   "whats_new.title": "Mi újság ebben a verzióban?",
   "intro.privacy": "Adatvédelem",
   "intro.privacy_note": "A „Fájl megnyitása” opció használatakor ez az oldal nem küldi el sehova az adataidat, a lemezről betöltött fájlok nem hagyják el a számítógépedet. A „Betöltés URL-ről” opció használatakor az adatok a(z) {link} szolgáltatáson keresztül töltődnek be a böngésző webhelyek közötti betöltési korlátozásai (CORS) miatt.",
-  "load_from_url.title": "Betöltés URL-ről",
-  "load_from_url.comment": "Az URL-ről származó adatok a(z) {link} szolgáltatáson keresztül töltődnek be a CORS-problémák elkerülése érdekében.",
-  "load_from_url.cancel": "Mégse",
-  "load_from_url.load": "Betöltés",
   "select_wikitree_id.title": "WikiTree-azonosító megadása",
   "select_wikitree_id.comment": "Adj meg egy {wikiTreeLink} profilazonosítót. Példák: {example1}, {example2}.",
   "select_wikitree_id.cancel": "Mégse",

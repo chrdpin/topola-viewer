@@ -1,11 +1,13 @@
 import {describe, expect, it} from 'vitest';
 import {
+  argsToConfig,
   configToArgs,
   DEFALUT_CONFIG,
   GenerationLimit,
   getGenerationsDown,
   getGenerationsUp,
   Occupations,
+  Reliability,
   Titles,
 } from './config';
 
@@ -36,6 +38,14 @@ describe('configToArgs', () => {
     expect(args.gd).toBe('0');
     expect(getGenerationsUp(config)).toBe(4);
     expect(getGenerationsDown(config)).toBe(0);
+  });
+
+  it('writes the reliability to the URL only when it is hidden', () => {
+    expect(configToArgs(DEFALUT_CONFIG).q).toBeNull();
+    const config = {...DEFALUT_CONFIG, reliability: Reliability.HIDE};
+    expect(configToArgs(config).q).toBe('h');
+    expect(argsToConfig({q: 'h'}).reliability).toBe(Reliability.HIDE);
+    expect(argsToConfig({}).reliability).toBe(Reliability.SHOW);
   });
 
   it('returns undefined generation limits when set to ALL', () => {

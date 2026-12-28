@@ -19,7 +19,8 @@ test.describe('Intro page', () => {
 
   test('displays menu', async ({page}) => {
     await expect(page.getByText('Open file', {exact: true})).toBeVisible();
-    await expect(page.getByText('Load from URL', {exact: true})).toBeVisible();
+    // Files are never sent through a server.
+    await expect(page.getByText('Load from URL', {exact: true})).toHaveCount(0);
   });
 
   test('changes and remembers the look', async ({page}) => {

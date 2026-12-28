@@ -1,7 +1,6 @@
 {
   "menu.open": "Отваряне",
   "menu.open_file": "Отваряне на файл",
-  "menu.load_from_url": "Зареждане от адрес",
   "menu.select_wikitree_id": "Избор на WikiTree ID",
   "menu.print": "Отпечатване",
   "menu.download": "Изтегляне",
@@ -34,10 +33,6 @@
   "whats_new.title": "Новото в това издание",
   "intro.privacy": "Поверителност",
   "intro.privacy_note": "При отваряне на файл тази страницата не изпраща никъде вашите данни - заредените файловете не напускат вашето устройство. При зареждане на файл от адрес, данните преминават през услугата {link}, за да бъдат избегнати проблеми при заявяването на файлове между различни сайтове (CORS).",
-  "load_from_url.title": "Зареждане от адрес",
-  "load_from_url.comment": "Данните от адреса ще преминат през услугата {link}, за да бъдат избегнати проблеми при заявяването на файлове между различни сайтове (CORS).",
-  "load_from_url.cancel": "Отказ",
-  "load_from_url.load": "Зареждане",
   "select_wikitree_id.title": "Избиране на WikiTree ID",
   "select_wikitree_id.comment": "Въведете идентификатор на профил в {wikiTreeLink}. Пример: {example1}, {example2}",
   "select_wikitree_id.cancel": "Отказ",

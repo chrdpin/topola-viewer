@@ -1,7 +1,6 @@
 {
   "menu.open": "Відкрити",
   "menu.open_file": "Відкрити файл",
-  "menu.load_from_url": "Завантажити з URL",
   "menu.select_wikitree_id": "Вибрати WikiTree ID",
   "menu.print": "Друк",
   "menu.download": "Завантажити",
@@ -35,10 +34,6 @@
   "whats_new.title": "Що нового в цій версії?",
   "intro.privacy": "Конфіденційність",
   "intro.privacy_note": "Під час використання опції «Відкрити файл» цей сайт нікуди не надсилає ваші дані, а файли з диска не залишають ваш комп'ютер. Під час використання «Завантажити з URL» дані передаються через сервіс {link}, щоб обійти обмеження міжсайтового завантаження в браузері (CORS).",
-  "load_from_url.title": "Завантажити з URL",
-  "load_from_url.comment": "Дані за цією URL-адресою будуть завантажені через {link}, щоб уникнути проблем із CORS.",
-  "load_from_url.cancel": "Скасувати",
-  "load_from_url.load": "Завантажити",
   "select_wikitree_id.title": "Вибрати WikiTree ID",
   "select_wikitree_id.comment": "Введіть ідентифікатор профілю {wikiTreeLink}. Приклади: {example1}, {example2}.",
   "select_wikitree_id.cancel": "Скасувати",

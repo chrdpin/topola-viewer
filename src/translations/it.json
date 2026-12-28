@@ -1,7 +1,6 @@
 {
   "menu.open": "Apri",
   "menu.open_file": "Apri file",
-  "menu.load_from_url": "Apri URL",
   "menu.select_wikitree_id": "Seleziona ID WikiTree",
   "menu.print": "Stampa",
   "menu.download": "Scarica",
@@ -34,10 +33,6 @@
   "whats_new.title": "Cosa c'è di nuovo in questa versione?",
   "intro.privacy": "Protezione dei dati",
   "intro.privacy_note": "Quando si utilizza la funzione \"Apri file\", i dati non vengono inviati da nessuna parte e rimangono sul computer. Quando si utilizza la funzione \"Apri URL\", i dati dall'indirizzo specificato vengono inviati dal servizio {link} a consentire il caricamento dei dati da un altro dominio (CORS).",
-  "load_from_url.title": "Apri da URL",
-  "load_from_url.comment": "I dati dall'URL specificato verranno caricati tramite il servizio {link} per evitare problemi CORS.",
-  "load_from_url.cancel": "Annulla",
-  "load_from_url.load": "Apri",
   "select_wikitree_id.title": "Inserisci ID WikiTree",
   "select_wikitree_id.comment": "Inserisci l'ID profilo {wikiTreeLink}. Esempi: {example1}, {example2}",
   "select_wikitree_id.cancel": "Annulla",

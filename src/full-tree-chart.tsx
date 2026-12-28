@@ -55,6 +55,7 @@ import {
   GenerationRows,
   Ids,
   Occupations,
+  Reliability,
   Sex,
   Titles,
   ensureChartFontLoaded,
@@ -92,6 +93,7 @@ export interface FullTreeChartProps {
   hideSex?: Sex;
   occupations?: Occupations;
   dateLabels?: DateLabels;
+  reliability?: Reliability;
   titles?: Titles;
   generationRows?: GenerationRows;
 }
@@ -216,8 +218,14 @@ export function FullTreeChart(props: FullTreeChartProps) {
     font,
   ]);
   const schemes = useMemo(
-    () => buildSchemes(props.colors, createModelGraph(props.data), props.look),
-    [props.colors, props.data, props.look],
+    () =>
+      buildSchemes(
+        props.colors,
+        createModelGraph(props.data),
+        props.look,
+        props.reliability,
+      ),
+    [props.colors, props.data, props.look, props.reliability],
   );
   // Colours only change the stylesheet, not the layout.
   const cssTheme = useMemo(

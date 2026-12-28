@@ -30,7 +30,6 @@ import {InstallButton} from './install_button';
 import {MenuItem, MenuType} from './menu_item';
 import {SearchBar} from './search';
 import {UploadMenu} from './upload_menu';
-import {UrlMenu} from './url_menu';
 import {useSearch} from './use_search';
 import {useShareCurrentTree} from './use_share_tree';
 import {WikiTreeLoginMenu, WikiTreeMenu} from './wikitree_menu';
@@ -355,7 +354,6 @@ export function TopBar(props: Props) {
     return (
       <>
         <UploadMenu menuType={menuType} />
-        <UrlMenu menuType={menuType} />
         {showWikiTree && <WikiTreeMenu menuType={menuType} />}
         <GoogleDriveMenu
           menuType={menuType}

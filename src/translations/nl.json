@@ -1,7 +1,6 @@
 {
   "menu.open": "Openen",
   "menu.open_file": "Bestand openen",
-  "menu.load_from_url": "Laden vanaf URL",
   "menu.select_wikitree_id": "WikiTree-ID kiezen",
   "menu.print": "Afdrukken",
   "menu.download": "Downloaden",
@@ -35,10 +34,6 @@
   "whats_new.title": "Wat is er nieuw in deze versie?",
   "intro.privacy": "Privacy",
   "intro.privacy_note": "Bij het gebruik van de optie \"Bestand openen\" verstuurt deze site nergens gegevens heen en verlaten bestanden van je schijf je computer niet. Bij het gebruik van \"Laden vanaf URL\" worden de gegevens doorgegeven via de dienst {link} om beperkingen bij het laden tussen websites in de browser (CORS) te omzeilen.",
-  "load_from_url.title": "Laden vanaf URL",
-  "load_from_url.comment": "Gegevens vanaf de URL worden geladen via {link} om CORS-problemen te vermijden.",
-  "load_from_url.cancel": "Annuleren",
-  "load_from_url.load": "Laden",
   "select_wikitree_id.title": "WikiTree-ID kiezen",
   "select_wikitree_id.comment": "Voer een {wikiTreeLink}-profiel-ID in. Voorbeelden: {example1}, {example2}.",
   "select_wikitree_id.cancel": "Annuleren",

@@ -1,7 +1,6 @@
 {
   "menu.open": "Öffnen",
   "menu.open_file": "Datei öffnen",
-  "menu.load_from_url": "URL öffnen",
   "menu.select_wikitree_id": "WikiTree ID auswählen",
   "menu.print": "Drucken",
   "menu.download": "Download",
@@ -34,10 +33,6 @@
   "whats_new.title": "Was ist in dieser Version neu!",
   "intro.privacy": "Datenschutz",
   "intro.privacy_note": "Bei Verwendung der Funktion \"Datei öffnen\" werden Ihre Daten nirgendwo gesendet und verbleiben auf Ihrem Computer. Bei Verwendung der Funktion \"URL öffnen\" werden Daten von der angegebenen Adresse vom Dienst {link} an gesendet Ermöglichen des Ladens von Daten aus einer anderen Domäne (CORS).",
-  "load_from_url.title": "Von URL öffnen",
-  "load_from_url.comment": "Die Daten der angegebenen URL werden über den {link} -Dienst geladen, um CORS-Probleme zu vermeiden.",
-  "load_from_url.cancel": "Abbrechen",
-  "load_from_url.load": "Öffnen",
   "select_wikitree_id.title": "WikiTree ID eingeben",
   "select_wikitree_id.comment": "Geben Sie die Profil-ID {wikiTreeLink} ein. Beispiele: {example1}, {example2}",
   "select_wikitree_id.cancel": "Abbrechen",
