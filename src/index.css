@@ -823,6 +823,70 @@ div.zoom {
   }
 }
 
+/* A phone held sideways: little height, so a thinner top bar, and the side
+   panel on the right like on a computer instead of at the bottom. The minimum
+   width leaves out a phone held upright with its keyboard open. */
+@media (min-width: 540px) and (max-width: 1023px) and (max-height: 500px) and (orientation: landscape) {
+  .topbar {
+    min-height: 44px;
+  }
+
+  .topbar-item,
+  .topbar-title,
+  .topbar--title {
+    height: 44px;
+  }
+
+  #sidebar.wide {
+    width: min(350px, 45%);
+    top: 0;
+    max-height: none;
+  }
+
+  #sidebar.very.thin {
+    right: 0 !important;
+    top: 0;
+    width: 44px;
+    height: 100% !important;
+  }
+
+  #sidebar.very.thin #sideToggle {
+    width: 100%;
+  }
+
+  #sidebar.wide #sideToggle svg,
+  #sidebar.very.thin #sideToggle svg {
+    transform: none;
+  }
+
+  .collapsed-details {
+    padding-top: 43px;
+  }
+
+  .collapsed-details .vertical-name {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    max-height: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 1rem;
+  }
+
+  #content #sidebar.wide ~ .pusher {
+    width: calc(100% - min(350px, 45%));
+    height: 100%;
+  }
+
+  #content #sidebar.very.thin ~ .pusher {
+    width: calc(100% - 44px);
+    height: 100%;
+  }
+
+  .topbar-menu-dropdown {
+    max-height: calc(100dvh - 60px);
+  }
+}
+
 /* "Whole tree" chart */
 #fullTreeContainer {
   flex: 1 1 auto;

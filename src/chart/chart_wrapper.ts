@@ -283,9 +283,46 @@ function constrainToMargin(size: [number, number]) {
   };
 }
 
+/** Whether the margin around the chart fits the size of the chart area. */
+function isMarginUpToDate(parent: Element, svg: SVGSVGElement): boolean {
+  const [marginX, marginY] = viewMargin(parent);
+  return (
+    Math.abs(parseFloat(svg.style.marginLeft) - marginX) < 0.1 &&
+    Math.abs(parseFloat(svg.style.marginTop) - marginY) < 0.1
+  );
+}
+
+/**
+ * Called when the chart area changes size, e.g. when a phone is turned or the
+ * side panel is opened: what was in the middle of the screen stays there.
+ */
+export function keepMiddleOnResize() {
+  const parent = document.getElementById('svgContainer');
+  const svg = document.querySelector<SVGSVGElement>('#chartSvg');
+  // Without a margin, the chart is not drawn yet.
+  if (!parent || !svg?.style.margin || isMarginUpToDate(parent, svg)) {
+    return;
+  }
+  // The old margin is half the old size. The position comes from the zoom, as
+  // the browser may already have changed the scroll to fit the new size.
+  const transform = zoomTransform(parent);
+  const middleX = parseFloat(svg.style.marginLeft) - transform.x;
+  const middleY = parseFloat(svg.style.marginTop) - transform.y;
+  const [marginX, marginY] = viewMargin(parent);
+  svg.style.margin = `${marginY}px ${marginX}px`;
+  parent.scrollLeft = middleX;
+  parent.scrollTop = middleY;
+  scrolled();
+}
+
 /** Called when the scrollbars are used. */
 function scrolled() {
   const parent = select('#svgContainer').node() as Element;
+  const svg = document.querySelector<SVGSVGElement>('#chartSvg');
+  if (svg && !isMarginUpToDate(parent, svg)) {
+    // Not a move of the user: see keepMiddleOnResize().
+    return;
+  }
   // The middle of the screen, in the chart: the margin around the chart is
   // half the screen.
   const x = parent.scrollLeft;
@@ -721,6 +758,7 @@ export class ChartWrapper {
     if (!parent) {
       return;
     }
+    keepMiddleOnResize();
     const scale = zoomTransform(parent).k;
     const extent: [number, number] = calculateScaleExtent(
       parent,
